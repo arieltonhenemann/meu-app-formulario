@@ -357,3 +357,35 @@ ${valorOuNaoInformado(dados.materialutilizado)}
 
   return conteudo;
 };
+
+/** Texto usado para abrir a O.S. em outro sistema. */
+export const gerarArquivoADEQUACAOAbertura = (dados: OrdemServicoAdequacao): string =>
+  [
+    `PROBLEMA: ${valorOuNaoInformado(dados.problema)}`,
+    `Região: ${valorOuNaoInformado(dados.regiao)}`,
+  ].join("\n");
+
+/** Texto completo — envio da O.S. ao técnico (formato original). */
+export const gerarArquivoADEQUACAOEnvio = gerarArquivoADEQUACAO;
+
+/** Texto usado no fechamento da O.S. */
+export const gerarArquivoADEQUACAOFechamento = (dados: OrdemServicoAdequacao): string => {
+  const servicosTexto = (dados.servicos || [])
+    .map((servico, index) => descreverServicoAdequacao(servico, index))
+    .join("\n\n");
+
+  const linhas = [
+    `PROBLEMA: ${valorOuNaoInformado(dados.problema)}`,
+    `RESOLUÇÃO: ${valorOuNaoInformado(dados.resolucao)}`,
+  ];
+
+  if (servicosTexto) {
+    linhas.push("", servicosTexto);
+  }
+
+  return linhas.join("\n");
+};
+
+/** Texto apenas com o material utilizado. */
+export const gerarArquivoADEQUACAOMaterial = (dados: OrdemServicoAdequacao): string =>
+  ["MATERIAL UTILIZADO:", valorOuNaoInformado(dados.materialutilizado)].join("\n");

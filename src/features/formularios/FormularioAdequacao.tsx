@@ -8,15 +8,50 @@ import {
     normalizarAdequacao,
     TIPOS_SERVICO_ADEQUACAO
 } from '../../shared/types/adequacao';
-import { gerarArquivoADEQUACAO } from '../../shared/utils/gerarArquivoTxt';
+import {
+    gerarArquivoADEQUACAOAbertura,
+    gerarArquivoADEQUACAOEnvio,
+    gerarArquivoADEQUACAOFechamento,
+    gerarArquivoADEQUACAOMaterial,
+} from '../../shared/utils/gerarArquivoTxt';
 import { firebaseFormularioStorage } from '../../shared/services/firebaseFormularioStorage';
 import { useAuth } from '../../shared/contexts/AuthContext';
 import { TxtModal } from '../../shared/components/TxtModal';
+import { SelecaoTipoTextoModal, OpcaoTipoTexto } from '../../shared/components/SelecaoTipoTextoModal';
 import { CampoDataHora } from '../../shared/components/CampoDataHora';
 import { labelStyle, inputStyle, buttonStyle, formContainerStyle, formCardStyle, textareaStyle } from '../../shared/styles/forms';
 import { toast } from '../../shared/components/Toast';
 import { registrarAcaoAuditoria } from '../../shared/utils/auditoriaHelper';
 import { StatusFormulario } from '../../shared/types/formularioSalvo';
+
+type FinalidadeTxtAdequacao = 'abertura' | 'envio' | 'fechamento' | 'material';
+
+const opcoesTxtAdequacao: OpcaoTipoTexto[] = [
+    {
+        id: 'abertura',
+        titulo: 'Abertura de O.S',
+        descricao: 'Problema e região',
+        icone: '🆕',
+    },
+    {
+        id: 'envio',
+        titulo: 'Envio de O.S',
+        descricao: 'Texto completo, do jeito que já era gerado',
+        icone: '📤',
+    },
+    {
+        id: 'fechamento',
+        titulo: 'Fechamento de O.S',
+        descricao: 'Problema, resolução e serviços configurados',
+        icone: '✅',
+    },
+    {
+        id: 'material',
+        titulo: 'Material utilizado',
+        descricao: 'Somente o material aplicado na O.S',
+        icone: '🧰',
+    },
+];
 
 interface FormularioAdequacaoProps {
     onSubmit?: (dados: OrdemServicoAdequacao) => void;
@@ -30,8 +65,10 @@ export const FormularioAdequacao: React.FC<FormularioAdequacaoProps> = ({ onSubm
     const { user } = useAuth();
     const [status, setStatus] = useState<StatusFormulario>('pendente');
     const [formData, setFormData] = useState<OrdemServicoAdequacao>(() => normalizarAdequacao(dadosIniciais));
+    const [seletorTxtAberto, setSeletorTxtAberto] = useState(false);
     const [txtModalAberto, setTxtModalAberto] = useState(false);
     const [txtConteudo, setTxtConteudo] = useState('');
+    const [txtTitulo, setTxtTitulo] = useState('Visualização de Arquivo TXT - ADEQUAÇÃO');
 
     useEffect(() => {
         if (dadosIniciais) {
@@ -223,9 +260,28 @@ export const FormularioAdequacao: React.FC<FormularioAdequacaoProps> = ({ onSubm
     };
 
     const handleGerarTxt = () => {
+        setSeletorTxtAberto(true);
+    };
+
+    const handleSelecionarFinalidadeTxt = (finalidade: string) => {
         try {
-            const conteudo = gerarArquivoADEQUACAO(formData);
-            setTxtConteudo(conteudo);
+            const tipo = finalidade as FinalidadeTxtAdequacao;
+            const geradores: Record<FinalidadeTxtAdequacao, () => string> = {
+                abertura: () => gerarArquivoADEQUACAOAbertura(formData),
+                envio: () => gerarArquivoADEQUACAOEnvio(formData),
+                fechamento: () => gerarArquivoADEQUACAOFechamento(formData),
+                material: () => gerarArquivoADEQUACAOMaterial(formData),
+            };
+            const titulos: Record<FinalidadeTxtAdequacao, string> = {
+                abertura: 'TXT - Abertura de O.S - ADEQUAÇÃO',
+                envio: 'TXT - Envio de O.S - ADEQUAÇÃO',
+                fechamento: 'TXT - Fechamento de O.S - ADEQUAÇÃO',
+                material: 'TXT - Material Utilizado - ADEQUAÇÃO',
+            };
+
+            setTxtConteudo(geradores[tipo]());
+            setTxtTitulo(titulos[tipo]);
+            setSeletorTxtAberto(false);
             setTxtModalAberto(true);
         } catch (err) {
             logger.error('Erro ao gerar TXT:', err);
@@ -465,11 +521,19 @@ export const FormularioAdequacao: React.FC<FormularioAdequacaoProps> = ({ onSubm
                 </form>
             </div>
 
+            <SelecaoTipoTextoModal
+                isOpen={seletorTxtAberto}
+                titulo="Gerar TXT da O.S. ADEQUAÇÃO"
+                opcoes={opcoesTxtAdequacao}
+                onSelecionar={handleSelecionarFinalidadeTxt}
+                onClose={() => setSeletorTxtAberto(false)}
+            />
+
             <TxtModal
                 isOpen={txtModalAberto}
                 conteudo={txtConteudo}
                 onClose={() => setTxtModalAberto(false)}
-                titulo="Visualização de Arquivo TXT - ADEQUAÇÃO"
+                titulo={txtTitulo}
             />
         </div>
     );
