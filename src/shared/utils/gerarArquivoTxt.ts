@@ -2,7 +2,7 @@
 import { OrdemServicoAdequacao, ServicoAdequacao, obterLabelTipoServico } from "../types/adequacao";
 import { OrdemServico } from "../types/os";
 import { OrdemServicoPON, PontoPON, normalizarPON } from "../types/pon";
-import { OrdemServicoLINK } from "../types/link";
+import { OrdemServicoLINK, LinkInfo } from "../types/link";
 import { formatarData } from "./index";
 
 const valorOuNaoInformado = (valor: string): string => valor || "Não informado";
@@ -217,6 +217,44 @@ ${dados.materialUtilizado || "Não informado"}
 
   return conteudo;
 };
+
+const formatarLinks = (links: LinkInfo[]): string =>
+  links
+    .map(
+      (link, index) =>
+        `LINK ${index + 1}:\n` +
+        `  Link: ${valorOuNaoInformado(link.link)}\n` +
+        `  Porta: ${valorOuNaoInformado(link.porta)}\n` +
+        `  Nível Antes: ${valorOuNaoInformado(link.nivelAntes)}\n` +
+        `  Nível Pos: ${valorOuNaoInformado(link.nivelPos)}`
+    )
+    .join("\n\n");
+
+/** Texto usado para abrir a O.S. em outro sistema. */
+export const gerarArquivoLINKAbertura = (dados: OrdemServicoLINK): string =>
+  [
+    `PROBLEMA: ${valorOuNaoInformado(dados.problema)}`,
+    `Região: ${valorOuNaoInformado(dados.regiao)}`,
+    "",
+    formatarLinks(dados.links),
+  ].join("\n");
+
+/** Texto completo — envio da O.S. ao técnico (formato original). */
+export const gerarArquivoLINKEnvio = gerarArquivoLINK;
+
+/** Texto usado no fechamento da O.S. */
+export const gerarArquivoLINKFechamento = (dados: OrdemServicoLINK): string =>
+  [
+    `PROBLEMA: ${valorOuNaoInformado(dados.problema)}`,
+    "",
+    `RESOLUÇÃO: ${valorOuNaoInformado(dados.resolucao)}`,
+    "",
+    formatarLinks(dados.links),
+  ].join("\n");
+
+/** Texto apenas com o material utilizado. */
+export const gerarArquivoLINKMaterial = (dados: OrdemServicoLINK): string =>
+  ["MATERIAL UTILIZADO:", valorOuNaoInformado(dados.materialUtilizado)].join("\n");
 
 // Função para gerar arquivo TXT de Ordem de Serviço de Adequação
 

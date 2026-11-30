@@ -1,15 +1,50 @@
 import { logger } from '../../shared/utils/logger';
 import React, { useState, useEffect } from 'react';
 import { OrdemServicoLINK, criarLINKVazia, LinkInfo, criarLinkVazio } from '../../shared/types/link';
-import { gerarArquivoLINK } from '../../shared/utils/gerarArquivoTxt';
+import {
+  gerarArquivoLINKAbertura,
+  gerarArquivoLINKEnvio,
+  gerarArquivoLINKFechamento,
+  gerarArquivoLINKMaterial,
+} from '../../shared/utils/gerarArquivoTxt';
 import { firebaseFormularioStorage } from '../../shared/services/firebaseFormularioStorage';
 import { useAuth } from '../../shared/contexts/AuthContext';
 import { TxtModal } from '../../shared/components/TxtModal';
+import { SelecaoTipoTextoModal, OpcaoTipoTexto } from '../../shared/components/SelecaoTipoTextoModal';
 import { CampoDataHora } from '../../shared/components/CampoDataHora';
 import { labelStyle, inputStyle, buttonStyle, formContainerStyle, formCardStyle } from '../../shared/styles/forms';
 import { toast } from '../../shared/components/Toast';
 import { registrarAcaoAuditoria } from '../../shared/utils/auditoriaHelper';
 import { StatusFormulario } from '../../shared/types/formularioSalvo';
+
+type FinalidadeTxtLINK = 'abertura' | 'envio' | 'fechamento' | 'material';
+
+const opcoesTxtLINK: OpcaoTipoTexto[] = [
+  {
+    id: 'abertura',
+    titulo: 'Abertura de O.S',
+    descricao: 'Problema, região e links configurados',
+    icone: '🆕',
+  },
+  {
+    id: 'envio',
+    titulo: 'Envio de O.S',
+    descricao: 'Texto completo, do jeito que já era gerado',
+    icone: '📤',
+  },
+  {
+    id: 'fechamento',
+    titulo: 'Fechamento de O.S',
+    descricao: 'Problema, resolução e links configurados',
+    icone: '✅',
+  },
+  {
+    id: 'material',
+    titulo: 'Material utilizado',
+    descricao: 'Somente o material aplicado na O.S',
+    icone: '🧰',
+  },
+];
 
 interface FormularioLINKProps {
   onSubmit?: (dados: OrdemServicoLINK) => void;
@@ -29,8 +64,10 @@ export const FormularioLINK: React.FC<FormularioLINKProps> = ({ onSubmit, dadosI
     return criarLINKVazia();
   });
 
+  const [seletorTxtAberto, setSeletorTxtAberto] = useState(false);
   const [txtModalAberto, setTxtModalAberto] = useState(false);
   const [txtConteudo, setTxtConteudo] = useState('');
+  const [txtTitulo, setTxtTitulo] = useState('Visualização de Arquivo TXT - LINK');
   const [isHovered, setIsHovered] = useState(false);
 
   useEffect(() => {
@@ -115,9 +152,28 @@ export const FormularioLINK: React.FC<FormularioLINKProps> = ({ onSubmit, dadosI
   };
 
   const handleGerarTxt = () => {
+    setSeletorTxtAberto(true);
+  };
+
+  const handleSelecionarFinalidadeTxt = (finalidade: string) => {
     try {
-      const conteudo = gerarArquivoLINK(formData);
-      setTxtConteudo(conteudo);
+      const tipo = finalidade as FinalidadeTxtLINK;
+      const geradores: Record<FinalidadeTxtLINK, () => string> = {
+        abertura: () => gerarArquivoLINKAbertura(formData),
+        envio: () => gerarArquivoLINKEnvio(formData),
+        fechamento: () => gerarArquivoLINKFechamento(formData),
+        material: () => gerarArquivoLINKMaterial(formData),
+      };
+      const titulos: Record<FinalidadeTxtLINK, string> = {
+        abertura: 'TXT - Abertura de O.S - LINK',
+        envio: 'TXT - Envio de O.S - LINK',
+        fechamento: 'TXT - Fechamento de O.S - LINK',
+        material: 'TXT - Material Utilizado - LINK',
+      };
+
+      setTxtConteudo(geradores[tipo]());
+      setTxtTitulo(titulos[tipo]);
+      setSeletorTxtAberto(false);
       setTxtModalAberto(true);
     } catch (err) {
       logger.error('Erro ao gerar TXT:', err);
@@ -442,11 +498,19 @@ export const FormularioLINK: React.FC<FormularioLINKProps> = ({ onSubmit, dadosI
         </form>
       </div>
 
+      <SelecaoTipoTextoModal
+        isOpen={seletorTxtAberto}
+        titulo="Gerar TXT da O.S. LINK"
+        opcoes={opcoesTxtLINK}
+        onSelecionar={handleSelecionarFinalidadeTxt}
+        onClose={() => setSeletorTxtAberto(false)}
+      />
+
       <TxtModal
         isOpen={txtModalAberto}
         conteudo={txtConteudo}
         onClose={() => setTxtModalAberto(false)}
-        titulo="Visualização de Arquivo TXT - LINK"
+        titulo={txtTitulo}
       />
     </div>
   );
