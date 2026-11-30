@@ -5,6 +5,8 @@ import { OrdemServicoPON, normalizarPON } from "../types/pon";
 import { OrdemServicoLINK } from "../types/link";
 import { formatarData } from "./index";
 
+const valorOuNaoInformado = (valor: string): string => valor || "Não informado";
+
 export const gerarArquivoCTO = (dados: OrdemServico): string => {
   const conteudo = `
 ===========================================
@@ -47,6 +49,39 @@ Localização: ${dados.localizacao || "Não informado"}
 
   return conteudo;
 };
+
+/** Texto usado para abrir a O.S. em outro sistema. */
+export const gerarArquivoCTOAbertura = (dados: OrdemServico): string =>
+  [
+    `PROBLEMA: ${valorOuNaoInformado(dados.problema)}`,
+    "",
+    `CTO: ${valorOuNaoInformado(dados.cto)}`,
+    `Região: ${valorOuNaoInformado(dados.regiao)}`,
+    `UPC ou APC: ${valorOuNaoInformado(dados.upcOuApc)}`,
+    `Splitter: ${valorOuNaoInformado(dados.splitter)}`,
+    "",
+    `Nível Antes: ${valorOuNaoInformado(dados.nivelAntes)}`,
+  ].join("\n");
+
+/** Texto completo — envio da O.S. ao técnico (formato original). */
+export const gerarArquivoCTOEnvio = gerarArquivoCTO;
+
+/** Texto usado no fechamento da O.S. */
+export const gerarArquivoCTOFechamento = (dados: OrdemServico): string =>
+  [
+    `PROBLEMA: ${valorOuNaoInformado(dados.problema)}`,
+    `RESOLUÇÃO: ${valorOuNaoInformado(dados.resolucao)}`,
+    "",
+    `Nível Antes: ${valorOuNaoInformado(dados.nivelAntes)}`,
+    `Nível Pos: ${valorOuNaoInformado(dados.nivelPos)}`,
+  ].join("\n");
+
+/** Texto apenas com o material utilizado. */
+export const gerarArquivoCTOMaterial = (dados: OrdemServico): string =>
+  [
+    "MATERIAL UTILIZADO:",
+    valorOuNaoInformado(dados.materialUtilizado),
+  ].join("\n");
 
 export const gerarArquivoPON = (dadosBrutos: OrdemServicoPON): string => {
   const dados = normalizarPON(dadosBrutos);
@@ -145,8 +180,6 @@ ${dados.materialUtilizado || "Não informado"}
 };
 
 // Função para gerar arquivo TXT de Ordem de Serviço de Adequação
-
-const valorOuNaoInformado = (valor: string): string => valor || "Não informado";
 
 const descreverServicoAdequacao = (servico: ServicoAdequacao, index: number): string => {
   const linhas: string[] = [

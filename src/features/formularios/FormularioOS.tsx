@@ -1,10 +1,16 @@
 import { logger } from '../../shared/utils/logger';
 import React, { useState, useEffect } from 'react';
 import { OrdemServico, criarOSVazia } from '../../shared/types/os';
-import { gerarArquivoCTO } from '../../shared/utils/gerarArquivoTxt';
+import {
+  gerarArquivoCTOAbertura,
+  gerarArquivoCTOEnvio,
+  gerarArquivoCTOFechamento,
+  gerarArquivoCTOMaterial,
+} from '../../shared/utils/gerarArquivoTxt';
 import { firebaseFormularioStorage } from '../../shared/services/firebaseFormularioStorage';
 import { useAuth } from '../../shared/contexts/AuthContext';
 import { TxtModal } from '../../shared/components/TxtModal';
+import { SelecaoTipoTextoModal, OpcaoTipoTexto } from '../../shared/components/SelecaoTipoTextoModal';
 import { CampoDataHora } from '../../shared/components/CampoDataHora';
 import { labelStyle, inputStyle, buttonStyle, formContainerStyle, formCardStyle, textareaStyle } from '../../shared/styles/forms';
 import { toast } from '../../shared/components/Toast';
@@ -17,6 +23,35 @@ interface CtoData {
   lat: string; // latitude
   lon: string; // longitude
 }
+
+type FinalidadeTxtCTO = 'abertura' | 'envio' | 'fechamento' | 'material';
+
+const opcoesTxtCTO: OpcaoTipoTexto[] = [
+  {
+    id: 'abertura',
+    titulo: 'Abertura de O.S',
+    descricao: 'Problema, CTO, região, UPC/APC, splitter e nível antes',
+    icone: '🆕',
+  },
+  {
+    id: 'envio',
+    titulo: 'Envio de O.S',
+    descricao: 'Texto completo, do jeito que já era gerado',
+    icone: '📤',
+  },
+  {
+    id: 'fechamento',
+    titulo: 'Fechamento de O.S',
+    descricao: 'Problema, resolução e níveis antes/pos',
+    icone: '✅',
+  },
+  {
+    id: 'material',
+    titulo: 'Material utilizado',
+    descricao: 'Somente o material aplicado na O.S',
+    icone: '🧰',
+  },
+];
 
 interface FormularioOSProps {
   onSubmit?: (dados: OrdemServico) => void;
@@ -37,8 +72,10 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  const [seletorTxtAberto, setSeletorTxtAberto] = useState(false);
   const [txtModalAberto, setTxtModalAberto] = useState(false);
   const [txtConteudo, setTxtConteudo] = useState('');
+  const [txtTitulo, setTxtTitulo] = useState('Visualização de Arquivo TXT - CTO');
 
   // Estados para autocompletar CTO
   const [allCtos, setAllCtos] = useState<CtoData[]>([]);
@@ -146,9 +183,7 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
             tipoFormulario: 'CTO'
           });
 
-          gerarArquivoCTO(formData);
-
-          toast.success('Ordem de Serviço CTO salva e arquivo TXT gerado com sucesso!');
+          toast.success('Ordem de Serviço CTO salva com sucesso!');
 
           limparFormulario();
         }
@@ -167,9 +202,28 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
   };
 
   const handleGerarTxt = () => {
+    setSeletorTxtAberto(true);
+  };
+
+  const handleSelecionarFinalidadeTxt = (finalidade: string) => {
     try {
-      const conteudo = gerarArquivoCTO(formData);
-      setTxtConteudo(conteudo);
+      const tipo = finalidade as FinalidadeTxtCTO;
+      const geradores: Record<FinalidadeTxtCTO, () => string> = {
+        abertura: () => gerarArquivoCTOAbertura(formData),
+        envio: () => gerarArquivoCTOEnvio(formData),
+        fechamento: () => gerarArquivoCTOFechamento(formData),
+        material: () => gerarArquivoCTOMaterial(formData),
+      };
+      const titulos: Record<FinalidadeTxtCTO, string> = {
+        abertura: 'TXT - Abertura de O.S - CTO',
+        envio: 'TXT - Envio de O.S - CTO',
+        fechamento: 'TXT - Fechamento de O.S - CTO',
+        material: 'TXT - Material Utilizado - CTO',
+      };
+
+      setTxtConteudo(geradores[tipo]());
+      setTxtTitulo(titulos[tipo]);
+      setSeletorTxtAberto(false);
       setTxtModalAberto(true);
     } catch (err) {
       logger.error('Erro ao gerar TXT:', err);
@@ -498,11 +552,19 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
         </form>
       </div>
 
+      <SelecaoTipoTextoModal
+        isOpen={seletorTxtAberto}
+        titulo="Gerar TXT da O.S. CTO"
+        opcoes={opcoesTxtCTO}
+        onSelecionar={handleSelecionarFinalidadeTxt}
+        onClose={() => setSeletorTxtAberto(false)}
+      />
+
       <TxtModal
         isOpen={txtModalAberto}
         conteudo={txtConteudo}
         onClose={() => setTxtModalAberto(false)}
-        titulo="Visualização de Arquivo TXT - CTO"
+        titulo={txtTitulo}
       />
     </div>
   );
