@@ -1,7 +1,7 @@
 // Utilitário para gerar arquivos TXT dos formulários
 import { OrdemServicoAdequacao, ServicoAdequacao, obterLabelTipoServico } from "../types/adequacao";
 import { OrdemServico } from "../types/os";
-import { OrdemServicoPON, normalizarPON } from "../types/pon";
+import { OrdemServicoPON, PontoPON, normalizarPON } from "../types/pon";
 import { OrdemServicoLINK } from "../types/link";
 import { formatarData } from "./index";
 
@@ -134,6 +134,45 @@ Localização: ${dados.localizacao || "Não informado"}
 
   return conteudo;
 };
+
+const formatarPontosPON = (pontos: PontoPON[]): string =>
+  pontos
+    .map(
+      (ponto, index) =>
+        `PON ${index + 1}:\n` +
+        `  PON: ${valorOuNaoInformado(ponto.pon)}\n` +
+        `  Placa: ${valorOuNaoInformado(ponto.placa)}\n` +
+        `  Porta: ${valorOuNaoInformado(ponto.porta)}`
+    )
+    .join("\n\n");
+
+/** Texto usado para abrir a O.S. em outro sistema. */
+export const gerarArquivoPONAbertura = (dadosBrutos: OrdemServicoPON): string => {
+  const dados = normalizarPON(dadosBrutos);
+
+  return [
+    `PROBLEMA: ${valorOuNaoInformado(dados.problema)}`,
+    `Região: ${valorOuNaoInformado(dados.regiao)}`,
+    `Clientes Afetados: ${valorOuNaoInformado(dados.clientesAfetados)}`,
+    "",
+    formatarPontosPON(dados.pontos),
+  ].join("\n");
+};
+
+/** Texto completo — envio da O.S. ao técnico (formato original). */
+export const gerarArquivoPONEnvio = gerarArquivoPON;
+
+/** Texto usado no fechamento da O.S. */
+export const gerarArquivoPONFechamento = (dados: OrdemServicoPON): string =>
+  [
+    `PROBLEMA: ${valorOuNaoInformado(dados.problema)}`,
+    "",
+    `RESOLUÇÃO: ${valorOuNaoInformado(dados.resolucao)}`,
+  ].join("\n");
+
+/** Texto apenas com o material utilizado. */
+export const gerarArquivoPONMaterial = (dados: OrdemServicoPON): string =>
+  ["MATERIAL UTILIZADO:", valorOuNaoInformado(dados.materialUtilizado)].join("\n");
 
 export const gerarArquivoLINK = (dados: OrdemServicoLINK): string => {
   const linksTexto = dados.links

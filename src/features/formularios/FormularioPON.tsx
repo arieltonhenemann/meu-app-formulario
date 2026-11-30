@@ -7,15 +7,50 @@ import {
   criarPontoPONVazio,
   normalizarPON
 } from '../../shared/types/pon';
-import { gerarArquivoPON } from '../../shared/utils/gerarArquivoTxt';
+import {
+  gerarArquivoPONAbertura,
+  gerarArquivoPONEnvio,
+  gerarArquivoPONFechamento,
+  gerarArquivoPONMaterial,
+} from '../../shared/utils/gerarArquivoTxt';
 import { firebaseFormularioStorage } from '../../shared/services/firebaseFormularioStorage';
 import { useAuth } from '../../shared/contexts/AuthContext';
 import { TxtModal } from '../../shared/components/TxtModal';
+import { SelecaoTipoTextoModal, OpcaoTipoTexto } from '../../shared/components/SelecaoTipoTextoModal';
 import { CampoDataHora } from '../../shared/components/CampoDataHora';
 import { labelStyle, inputStyle, buttonStyle, formContainerStyle, formCardStyle, textareaStyle } from '../../shared/styles/forms';
 import { toast } from '../../shared/components/Toast';
 import { registrarAcaoAuditoria } from '../../shared/utils/auditoriaHelper';
 import { StatusFormulario } from '../../shared/types/formularioSalvo';
+
+type FinalidadeTxtPON = 'abertura' | 'envio' | 'fechamento' | 'material';
+
+const opcoesTxtPON: OpcaoTipoTexto[] = [
+  {
+    id: 'abertura',
+    titulo: 'Abertura de O.S',
+    descricao: 'Problema, região, clientes afetados e pontos PON',
+    icone: '🆕',
+  },
+  {
+    id: 'envio',
+    titulo: 'Envio de O.S',
+    descricao: 'Texto completo, do jeito que já era gerado',
+    icone: '📤',
+  },
+  {
+    id: 'fechamento',
+    titulo: 'Fechamento de O.S',
+    descricao: 'Problema e resolução',
+    icone: '✅',
+  },
+  {
+    id: 'material',
+    titulo: 'Material utilizado',
+    descricao: 'Somente o material aplicado na O.S',
+    icone: '🧰',
+  },
+];
 
 interface FormularioPONProps {
   onSubmit?: (dados: OrdemServicoPON) => void;
@@ -30,8 +65,10 @@ export const FormularioPON: React.FC<FormularioPONProps> = ({ onSubmit, dadosIni
   const [status, setStatus] = useState<StatusFormulario>('pendente');
   const [formData, setFormData] = useState<OrdemServicoPON>(() => normalizarPON(dadosIniciais));
 
+  const [seletorTxtAberto, setSeletorTxtAberto] = useState(false);
   const [txtModalAberto, setTxtModalAberto] = useState(false);
   const [txtConteudo, setTxtConteudo] = useState('');
+  const [txtTitulo, setTxtTitulo] = useState('Visualização de Arquivo TXT - PON');
   const [isHovered, setIsHovered] = useState(false);
 
   useEffect(() => {
@@ -106,9 +143,7 @@ export const FormularioPON: React.FC<FormularioPONProps> = ({ onSubmit, dadosIni
           tipoFormulario: 'PON'
         });
 
-        gerarArquivoPON(formData);
-
-        toast.success('Ordem de Serviço PON salva e arquivo TXT gerado com sucesso!');
+        toast.success('Ordem de Serviço PON salva com sucesso!');
 
         limparFormulario();
       }
@@ -121,9 +156,28 @@ export const FormularioPON: React.FC<FormularioPONProps> = ({ onSubmit, dadosIni
   };
 
   const handleGerarTxt = () => {
+    setSeletorTxtAberto(true);
+  };
+
+  const handleSelecionarFinalidadeTxt = (finalidade: string) => {
     try {
-      const conteudo = gerarArquivoPON(formData);
-      setTxtConteudo(conteudo);
+      const tipo = finalidade as FinalidadeTxtPON;
+      const geradores: Record<FinalidadeTxtPON, () => string> = {
+        abertura: () => gerarArquivoPONAbertura(formData),
+        envio: () => gerarArquivoPONEnvio(formData),
+        fechamento: () => gerarArquivoPONFechamento(formData),
+        material: () => gerarArquivoPONMaterial(formData),
+      };
+      const titulos: Record<FinalidadeTxtPON, string> = {
+        abertura: 'TXT - Abertura de O.S - PON',
+        envio: 'TXT - Envio de O.S - PON',
+        fechamento: 'TXT - Fechamento de O.S - PON',
+        material: 'TXT - Material Utilizado - PON',
+      };
+
+      setTxtConteudo(geradores[tipo]());
+      setTxtTitulo(titulos[tipo]);
+      setSeletorTxtAberto(false);
       setTxtModalAberto(true);
     } catch (err) {
       logger.error('Erro ao gerar TXT:', err);
@@ -474,11 +528,19 @@ export const FormularioPON: React.FC<FormularioPONProps> = ({ onSubmit, dadosIni
         </form>
       </div>
 
+      <SelecaoTipoTextoModal
+        isOpen={seletorTxtAberto}
+        titulo="Gerar TXT da O.S. PON"
+        opcoes={opcoesTxtPON}
+        onSelecionar={handleSelecionarFinalidadeTxt}
+        onClose={() => setSeletorTxtAberto(false)}
+      />
+
       <TxtModal
         isOpen={txtModalAberto}
         conteudo={txtConteudo}
         onClose={() => setTxtModalAberto(false)}
-        titulo="Visualização de Arquivo TXT - PON"
+        titulo={txtTitulo}
       />
     </div>
   );
