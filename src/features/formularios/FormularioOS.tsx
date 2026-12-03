@@ -53,6 +53,23 @@ const opcoesTxtCTO: OpcaoTipoTexto[] = [
   },
 ];
 
+const secaoStyle: React.CSSProperties = {
+  border: '1px solid var(--border-color)',
+  borderRadius: '10px',
+  padding: '20px',
+  marginBottom: '20px',
+  backgroundColor: 'var(--bg-app)'
+};
+
+const secaoTituloStyle: React.CSSProperties = {
+  margin: '0 0 16px 0',
+  paddingBottom: '8px',
+  borderBottom: '1px solid var(--border-color)',
+  fontSize: '15px',
+  fontWeight: 'bold',
+  color: 'var(--text-main)'
+};
+
 interface FormularioOSProps {
   onSubmit?: (dados: OrdemServico) => void;
   dadosIniciais?: Partial<OrdemServico>;
@@ -247,243 +264,258 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
         <form onSubmit={handleSubmit}>
           <CampoDataHora value={formData.dataHoraAbertura} />
 
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: !modoGerenciamento ? '1fr 1fr 1fr' : '1fr 1fr',
-            gap: '20px',
-            marginBottom: '20px'
-          }}>
-            <div>
-              <label style={labelStyle}>
-                CÓDIGO DA O.S:
-              </label>
-              <input
-                type="text"
-                value={formData.codigoOS}
-                onChange={(e) => handleChange('codigoOS', e.target.value)}
-                style={inputStyle}
-                placeholder="Ex: OS-2024-001"
-              />
-            </div>
-
-            {!modoGerenciamento && (
+          <section style={secaoStyle}>
+            <h3 style={secaoTituloStyle}>📋 Identificação</h3>
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: !modoGerenciamento ? '1fr 1fr 1fr' : '1fr 1fr',
+              gap: '20px'
+            }}>
               <div>
-                <label style={labelStyle}>STATUS INICIAL:</label>
+                <label style={labelStyle}>
+                  CÓDIGO DA O.S:
+                </label>
+                <input
+                  type="text"
+                  value={formData.codigoOS}
+                  onChange={(e) => handleChange('codigoOS', e.target.value)}
+                  style={inputStyle}
+                  placeholder="Ex: OS-2024-001"
+                />
+              </div>
+
+              {!modoGerenciamento && (
+                <div>
+                  <label style={labelStyle}>STATUS INICIAL:</label>
+                  <select
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as StatusFormulario)}
+                    style={inputStyle}
+                  >
+                    <option value="pendente">⏳ Pendente</option>
+                    <option value="aguardando">⏸️ Aguardando</option>
+                    <option value="agendamento">📅 Agendamento</option>
+                  </select>
+                </div>
+              )}
+
+              <div style={{ position: 'relative' }}>
+                <label style={labelStyle}>
+                  CTO:
+                </label>
+                <input
+                  type="text"
+                  value={formData.cto}
+                  onChange={(e) => handleCtoChange(e.target.value)}
+                  onBlur={() => setTimeout(() => setMostrarSugestoes(false), 200)}
+                  onFocus={() => {
+                    if (formData.cto.trim().length >= 2) {
+                      handleCtoChange(formData.cto);
+                    }
+                  }}
+                  style={inputStyle}
+                  placeholder="Ex: CTO-ABC-001"
+                  autoComplete="off"
+                />
+                {mostrarSugestoes && ctoSuggestions.length > 0 && (
+                  <ul style={{
+                    position: 'absolute',
+                    top: '100%',
+                    left: 0,
+                    right: 0,
+                    backgroundColor: 'var(--bg-card)',
+                    border: '1px solid var(--input-border)',
+                    borderRadius: '4px',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                    maxHeight: '200px',
+                    overflowY: 'auto',
+                    zIndex: 1000,
+                    listStyle: 'none',
+                    margin: 0,
+                    padding: 0,
+                  }}>
+                    {ctoSuggestions.map((suggestion, idx) => (
+                      <li
+                        key={idx}
+                        onClick={() => selecionarCto(suggestion)}
+                        style={{
+                          padding: '10px 12px',
+                          cursor: 'pointer',
+                          borderBottom: '1px solid var(--input-border)',
+                          color: 'var(--text-main)',
+                          fontSize: '13px',
+                          transition: 'background-color 0.2s',
+                          textAlign: 'left',
+                          backgroundColor: hoveredIndex === idx ? 'rgba(0, 123, 255, 0.1)' : 'transparent',
+                        }}
+                        onMouseEnter={() => setHoveredIndex(idx)}
+                        onMouseLeave={() => setHoveredIndex(null)}
+                      >
+                        <div style={{ fontWeight: 'bold' }}>{suggestion.c}</div>
+                        <div style={{ fontSize: '11px', color: '#6c757d', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          📍 {suggestion.e}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </section>
+
+          <section style={secaoStyle}>
+            <h3 style={secaoTituloStyle}>📍 Local e Região</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+              <div>
+                <label style={labelStyle}>
+                  REGIÃO:
+                </label>
+                <input
+                  type="text"
+                  value={formData.regiao}
+                  onChange={(e) => handleChange('regiao', e.target.value)}
+                  style={inputStyle}
+                  placeholder="Ex: Centro, Norte, Sul"
+                />
+              </div>
+
+              <div>
+                <label style={labelStyle}>ENDEREÇO:</label>
+                <input
+                  type="text"
+                  value={formData.endereco}
+                  onChange={(e) => handleChange('endereco', e.target.value)}
+                  style={inputStyle}
+                  placeholder="Endereço completo do local da O.S"
+                />
+              </div>
+
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={labelStyle}>LOCALIZAÇÃO:</label>
+                <input
+                  type="text"
+                  value={formData.localizacao}
+                  onChange={(e) => handleChange('localizacao', e.target.value)}
+                  style={inputStyle}
+                  placeholder="Pontos de referência, coordenadas, etc."
+                />
+              </div>
+            </div>
+          </section>
+
+          <section style={secaoStyle}>
+            <h3 style={secaoTituloStyle}>🔌 CTO</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px' }}>
+              <div>
+                <label style={labelStyle}>SPLITTER:</label>
+                <input
+                  type="text"
+                  value={formData.splitter}
+                  onChange={(e) => handleChange('splitter', e.target.value)}
+                  style={inputStyle}
+                  placeholder="Ex: SP-001"
+                />
+              </div>
+
+              <div>
+                <label style={labelStyle}>UPC OU APC:</label>
+                <input
+                  type="text"
+                  value={formData.upcOuApc}
+                  onChange={(e) => handleChange('upcOuApc', e.target.value)}
+                  style={inputStyle}
+                  placeholder="Ex: UPC-001 ou APC-002"
+                />
+              </div>
+
+              <div>
+                <label style={labelStyle}>IDENTIFICADA [S/N]:</label>
                 <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as StatusFormulario)}
+                  value={formData.identificada}
+                  onChange={(e) => handleChange('identificada', e.target.value)}
                   style={inputStyle}
                 >
-                  <option value="pendente">⏳ Pendente</option>
-                  <option value="aguardando">⏸️ Aguardando</option>
-                  <option value="agendamento">📅 Agendamento</option>
+                  <option value="">Selecione...</option>
+                  <option value="S">Sim</option>
+                  <option value="N">Não</option>
                 </select>
               </div>
-            )}
+            </div>
+          </section>
 
-            <div style={{ position: 'relative' }}>
+          <section style={secaoStyle}>
+            <h3 style={secaoTituloStyle}>📶 Níveis de Sinal</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+              <div>
+                <label style={labelStyle}>NÍVEL ANTES:</label>
+                <input
+                  type="text"
+                  value={formData.nivelAntes}
+                  onChange={(e) => handleChange('nivelAntes', e.target.value)}
+                  style={inputStyle}
+                  placeholder="Ex: -15 dBm"
+                />
+              </div>
+
+              <div>
+                <label style={labelStyle}>NÍVEL DEPOIS:</label>
+                <input
+                  type="text"
+                  value={formData.nivelPos}
+                  onChange={(e) => handleChange('nivelPos', e.target.value)}
+                  style={inputStyle}
+                  placeholder="Ex: -10 dBm"
+                />
+              </div>
+            </div>
+          </section>
+
+          <section style={{ ...secaoStyle, marginBottom: '30px' }}>
+            <h3 style={secaoTituloStyle}>🛠️ Detalhes da O.S</h3>
+
+            <div style={{ marginBottom: '20px' }}>
               <label style={labelStyle}>
-                CTO:
+                PROBLEMA:
               </label>
-              <input
-                type="text"
-                value={formData.cto}
-                onChange={(e) => handleCtoChange(e.target.value)}
-                onBlur={() => setTimeout(() => setMostrarSugestoes(false), 200)}
-                onFocus={() => {
-                  if (formData.cto.trim().length >= 2) {
-                    handleCtoChange(formData.cto);
-                  }
+              <textarea
+                value={formData.problema}
+                onChange={(e) => handleChange('problema', e.target.value)}
+                style={{
+                  ...textareaStyle,
+                  minHeight: '80px'
                 }}
-                style={inputStyle}
-                placeholder="Ex: CTO-ABC-001"
-                autoComplete="off"
+                placeholder="Descreva detalhadamente o problema encontrado..."
               />
-              {mostrarSugestoes && ctoSuggestions.length > 0 && (
-                <ul style={{
-                  position: 'absolute',
-                  top: '100%',
-                  left: 0,
-                  right: 0,
-                  backgroundColor: 'var(--bg-card)',
-                  border: '1px solid var(--input-border)',
-                  borderRadius: '4px',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                  maxHeight: '200px',
-                  overflowY: 'auto',
-                  zIndex: 1000,
-                  listStyle: 'none',
-                  margin: 0,
-                  padding: 0,
-                }}>
-                  {ctoSuggestions.map((suggestion, idx) => (
-                    <li
-                      key={idx}
-                      onClick={() => selecionarCto(suggestion)}
-                      style={{
-                        padding: '10px 12px',
-                        cursor: 'pointer',
-                        borderBottom: '1px solid var(--input-border)',
-                        color: 'var(--text-main)',
-                        fontSize: '13px',
-                        transition: 'background-color 0.2s',
-                        textAlign: 'left',
-                        backgroundColor: hoveredIndex === idx ? 'rgba(0, 123, 255, 0.1)' : 'transparent',
-                      }}
-                      onMouseEnter={() => setHoveredIndex(idx)}
-                      onMouseLeave={() => setHoveredIndex(null)}
-                    >
-                      <div style={{ fontWeight: 'bold' }}>{suggestion.c}</div>
-                      <div style={{ fontSize: '11px', color: '#6c757d', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        📍 {suggestion.e}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
             </div>
-          </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
-            <div>
+            <div style={{ marginBottom: '20px' }}>
               <label style={labelStyle}>
-                REGIÃO:
+                RESOLUÇÃO:
               </label>
-              <input
-                type="text"
-                value={formData.regiao}
-                onChange={(e) => handleChange('regiao', e.target.value)}
-                style={inputStyle}
-                placeholder="Ex: Centro, Norte, Sul"
+              <textarea
+                value={formData.resolucao}
+                onChange={(e) => handleChange('resolucao', e.target.value)}
+                style={{
+                  ...textareaStyle,
+                  minHeight: '80px'
+                }}
+                placeholder="Descreva as ações tomadas para resolver o problema..."
               />
             </div>
 
             <div>
-              <label style={labelStyle}>UPC OU APC:</label>
-              <input
-                type="text"
-                value={formData.upcOuApc}
-                onChange={(e) => handleChange('upcOuApc', e.target.value)}
-                style={inputStyle}
-                placeholder="Ex: UPC-001 ou APC-002"
+              <label style={labelStyle}>MATERIAL UTILIZADO:</label>
+              <textarea
+                value={formData.materialUtilizado}
+                onChange={(e) => handleChange('materialUtilizado', e.target.value)}
+                style={{
+                  ...textareaStyle,
+                  minHeight: '60px'
+                }}
+                placeholder="Liste os materiais utilizados no reparo..."
               />
             </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
-            <div>
-              <label style={labelStyle}>SPLITTER:</label>
-              <input
-                type="text"
-                value={formData.splitter}
-                onChange={(e) => handleChange('splitter', e.target.value)}
-                style={inputStyle}
-                placeholder="Ex: SP-001"
-              />
-            </div>
-
-            <div>
-              <label style={labelStyle}>IDENTIFICADA [S/N]:</label>
-              <select
-                value={formData.identificada}
-                onChange={(e) => handleChange('identificada', e.target.value)}
-                style={inputStyle}
-              >
-                <option value="">Selecione...</option>
-                <option value="S">Sim</option>
-                <option value="N">Não</option>
-              </select>
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
-            <div>
-              <label style={labelStyle}>NÍVEL ANTES:</label>
-              <input
-                type="text"
-                value={formData.nivelAntes}
-                onChange={(e) => handleChange('nivelAntes', e.target.value)}
-                style={inputStyle}
-                placeholder="Ex: -15 dBm"
-              />
-            </div>
-
-            <div>
-              <label style={labelStyle}>NÍVEL POS:</label>
-              <input
-                type="text"
-                value={formData.nivelPos}
-                onChange={(e) => handleChange('nivelPos', e.target.value)}
-                style={inputStyle}
-                placeholder="Ex: -10 dBm"
-              />
-            </div>
-          </div>
-
-          <div style={{ marginBottom: '20px' }}>
-            <label style={labelStyle}>
-              PROBLEMA:
-            </label>
-            <textarea
-              value={formData.problema}
-              onChange={(e) => handleChange('problema', e.target.value)}
-              style={{
-                ...textareaStyle,
-                minHeight: '80px'
-              }}
-              placeholder="Descreva detalhadamente o problema encontrado..."
-            />
-          </div>
-
-          <div style={{ marginBottom: '20px' }}>
-            <label style={labelStyle}>
-              RESOLUÇÃO:
-            </label>
-            <textarea
-              value={formData.resolucao}
-              onChange={(e) => handleChange('resolucao', e.target.value)}
-              style={{
-                ...textareaStyle,
-                minHeight: '80px'
-              }}
-              placeholder="Descreva as ações tomadas para resolver o problema..."
-            />
-          </div>
-
-          <div style={{ marginBottom: '20px' }}>
-            <label style={labelStyle}>MATERIAL UTILIZADO:</label>
-            <textarea
-              value={formData.materialUtilizado}
-              onChange={(e) => handleChange('materialUtilizado', e.target.value)}
-              style={{
-                ...textareaStyle,
-                minHeight: '60px'
-              }}
-              placeholder="Liste os materiais utilizados no reparo..."
-            />
-          </div>
-
-          <div style={{ marginBottom: '20px' }}>
-            <label style={labelStyle}>ENDEREÇO:</label>
-            <input
-              type="text"
-              value={formData.endereco}
-              onChange={(e) => handleChange('endereco', e.target.value)}
-              style={inputStyle}
-              placeholder="Endereço completo do local da O.S"
-            />
-          </div>
-
-          <div style={{ marginBottom: '30px' }}>
-            <label style={labelStyle}>LOCALIZAÇÃO:</label>
-            <input
-              type="text"
-              value={formData.localizacao}
-              onChange={(e) => handleChange('localizacao', e.target.value)}
-              style={inputStyle}
-              placeholder="Pontos de referência, coordenadas, etc."
-            />
-          </div>
+          </section>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: '15px', marginTop: '30px' }}>
             {modoGerenciamento ? (
