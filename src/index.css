@@ -330,15 +330,14 @@ button:hover {
 
 /* ---------- Ações rápidas nos cards ---------- */
 .acao-rapida {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
   flex: 0 0 auto;
   width: 40px;
-  overflow: hidden;
   white-space: nowrap;
   box-sizing: border-box;
-  transition: width 0.2s ease;
 }
 
 .acao-rapida > span:first-child {
@@ -346,19 +345,60 @@ button:hover {
   line-height: 1;
 }
 
+/* A função do botão aparece como tooltip ao passar o mouse, sem expandir o botão. */
 .acao-rapida-texto {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  z-index: 30;
+  padding: 5px 9px;
+  border-radius: 5px;
+  background: var(--text-main);
+  color: var(--bg-card);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: none;
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transform: translate(-50%, -4px);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
 }
 
-.acao-rapida:hover,
-.acao-rapida:focus-visible {
-  width: 132px;
+.acao-rapida-texto::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-bottom-color: var(--text-main);
 }
 
 .acao-rapida:hover .acao-rapida-texto,
 .acao-rapida:focus-visible .acao-rapida-texto {
   opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* O último botão da linha alinha o tooltip à direita para não vazar do card. */
+.acao-rapida:last-child .acao-rapida-texto {
+  left: auto;
+  right: 0;
+  transform: translateY(-4px);
+}
+
+.acao-rapida:last-child .acao-rapida-texto::before {
+  left: auto;
+  right: 12px;
+  transform: none;
+}
+
+.acao-rapida:last-child:hover .acao-rapida-texto,
+.acao-rapida:last-child:focus-visible .acao-rapida-texto {
+  transform: translateY(0);
 }
 
 /* Responsividade para mobile */

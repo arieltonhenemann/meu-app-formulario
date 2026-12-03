@@ -806,7 +806,6 @@ export const GerenciarFormularios: React.FC<GerenciarFormulariosProps> = ({
                 <div style={{ display: 'flex', gap: '10px' }}>
                   <button
                     className="acao-rapida"
-                    title="Editar"
                     aria-label="Editar"
                     onClick={() => onEditarFormulario(formulario)}
                     style={{ ...buttonStyle, backgroundColor: '#17a2b8', padding: '8px 10px', fontSize: '14px' }}
@@ -817,7 +816,6 @@ export const GerenciarFormularios: React.FC<GerenciarFormulariosProps> = ({
                   {(formulario.status === 'aguardando' || formulario.status === 'agendamento') && (
                     <button
                       className="acao-rapida"
-                      title="Iniciar"
                       aria-label="Iniciar"
                       onClick={() => iniciarFormulario(formulario.id)}
                       style={{ ...buttonStyle, backgroundColor: '#007bff', padding: '8px 10px', fontSize: '14px' }}
@@ -830,7 +828,6 @@ export const GerenciarFormularios: React.FC<GerenciarFormulariosProps> = ({
                     <>
                       <button
                         className="acao-rapida"
-                        title="Finalizar"
                         aria-label="Finalizar"
                         onClick={() => finalizarFormulario(formulario.id)}
                         style={{ ...buttonStyle, backgroundColor: '#28a745', padding: '8px 10px', fontSize: '14px' }}
@@ -839,7 +836,6 @@ export const GerenciarFormularios: React.FC<GerenciarFormulariosProps> = ({
                       </button>
                       <button
                         className="acao-rapida"
-                        title="Aguardar"
                         aria-label="Aguardar"
                         onClick={() => pausarFormulario(formulario.id)}
                         style={{ ...buttonStyle, backgroundColor: '#6c757d', padding: '8px 10px', fontSize: '14px' }}
@@ -848,7 +844,6 @@ export const GerenciarFormularios: React.FC<GerenciarFormulariosProps> = ({
                       </button>
                       <button
                         className="acao-rapida"
-                        title="Agendar"
                         aria-label="Agendar"
                         onClick={() => agendarFormulario(formulario.id)}
                         style={{ ...buttonStyle, backgroundColor: '#6f42c1', padding: '8px 10px', fontSize: '14px' }}
@@ -861,7 +856,6 @@ export const GerenciarFormularios: React.FC<GerenciarFormulariosProps> = ({
                   {formulario.status === 'finalizado' && (
                     <button
                       className="acao-rapida"
-                      title="Reabrir"
                       aria-label="Reabrir"
                       onClick={() => reabrirFormulario(formulario.id)}
                       style={{ ...buttonStyle, backgroundColor: '#ffc107', color: '#000', padding: '8px 10px', fontSize: '14px' }}
@@ -872,7 +866,6 @@ export const GerenciarFormularios: React.FC<GerenciarFormulariosProps> = ({
 
                   <button
                     className="acao-rapida"
-                    title="Excluir"
                     aria-label="Excluir"
                     onClick={() => {
                       toast.warning(`Tem certeza que deseja excluir o formulário "${formulario.codigoOS}"?`);
