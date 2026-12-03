@@ -11,11 +11,12 @@ import { firebaseFormularioStorage } from '../../shared/services/firebaseFormula
 import { useAuth } from '../../shared/contexts/AuthContext';
 import { TxtModal } from '../../shared/components/TxtModal';
 import { SelecaoTipoTextoModal, OpcaoTipoTexto } from '../../shared/components/SelecaoTipoTextoModal';
-import { CampoDataHora } from '../../shared/components/CampoDataHora';
-import { labelStyle, inputStyle, buttonStyle, formContainerStyle, formCardStyle, textareaStyle } from '../../shared/styles/forms';
+import { formContainerStyle, formCardStyle } from '../../shared/styles/forms';
 import { toast } from '../../shared/components/Toast';
 import { registrarAcaoAuditoria } from '../../shared/utils/auditoriaHelper';
 import { StatusFormulario } from '../../shared/types/formularioSalvo';
+import { CtoIcon } from './CtoIcon';
+import './ctoForm.css';
 
 interface CtoData {
   c: string; // codigo
@@ -53,21 +54,20 @@ const opcoesTxtCTO: OpcaoTipoTexto[] = [
   },
 ];
 
-const secaoStyle: React.CSSProperties = {
-  border: '1px solid var(--border-color)',
-  borderRadius: '10px',
-  padding: '20px',
-  marginBottom: '20px',
-  backgroundColor: 'var(--bg-app)'
-};
+const destacarTermo = (texto: string, termo: string): React.ReactNode => {
+  const busca = termo.trim();
+  if (!busca) return texto;
 
-const secaoTituloStyle: React.CSSProperties = {
-  margin: '0 0 16px 0',
-  paddingBottom: '8px',
-  borderBottom: '1px solid var(--border-color)',
-  fontSize: '15px',
-  fontWeight: 'bold',
-  color: 'var(--text-main)'
+  const indice = texto.toLowerCase().indexOf(busca.toLowerCase());
+  if (indice < 0) return texto;
+
+  return (
+    <>
+      {texto.slice(0, indice)}
+      <mark className="cto-highlight">{texto.slice(indice, indice + busca.length)}</mark>
+      {texto.slice(indice + busca.length)}
+    </>
+  );
 };
 
 interface FormularioOSProps {
@@ -88,6 +88,7 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
     return criarOSVazia();
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [alteracoesNaoSalvas, setAlteracoesNaoSalvas] = useState(false);
 
   const [seletorTxtAberto, setSeletorTxtAberto] = useState(false);
   const [txtModalAberto, setTxtModalAberto] = useState(false);
@@ -98,11 +99,13 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
   const [allCtos, setAllCtos] = useState<CtoData[]>([]);
   const [ctoSuggestions, setCtoSuggestions] = useState<CtoData[]>([]);
   const [mostrarSugestoes, setMostrarSugestoes] = useState(false);
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [indiceAtivo, setIndiceAtivo] = useState(-1);
+  const [carregandoCtos, setCarregandoCtos] = useState(true);
 
   useEffect(() => {
     if (dadosIniciais) {
       setFormData({ ...criarOSVazia(), ...dadosIniciais });
+      setAlteracoesNaoSalvas(false);
     }
   }, [dadosIniciais]);
 
@@ -116,6 +119,8 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
         }
       } catch (err) {
         logger.error('Erro ao carregar banco de dados de CTOs:', err);
+      } finally {
+        setCarregandoCtos(false);
       }
     };
     carregarBancoCtos();
@@ -127,6 +132,8 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
       [field]: value
     }));
 
+    setAlteracoesNaoSalvas(true);
+
     if (errors[field]) {
       setErrors(prev => ({
         ...prev,
@@ -135,21 +142,27 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
     }
   };
 
-  const handleCtoChange = (val: string) => {
-    handleChange('cto', val);
+  const filtrarCtos = (val: string) => {
+    const termo = val.trim().toLowerCase();
 
-    if (val.trim().length >= 2 && allCtos.length > 0) {
-      const termo = val.toLowerCase();
-      // Filtrar CTOs que contenham o termo digitado
+    if (termo.length >= 2) {
       const filtered = allCtos
         .filter(c => c.c.toLowerCase().includes(termo))
-        .slice(0, 8); // Mostrar no máximo 8 sugestões
+        .slice(0, 8);
+
       setCtoSuggestions(filtered);
-      setMostrarSugestoes(filtered.length > 0);
+      setMostrarSugestoes(true);
+      setIndiceAtivo(filtered.length > 0 ? 0 : -1);
     } else {
       setCtoSuggestions([]);
       setMostrarSugestoes(false);
+      setIndiceAtivo(-1);
     }
+  };
+
+  const handleCtoChange = (val: string) => {
+    handleChange('cto', val);
+    filtrarCtos(val);
   };
 
   const selecionarCto = (ctoSel: CtoData) => {
@@ -157,14 +170,63 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
       ...prev,
       cto: ctoSel.c,
       endereco: ctoSel.e || prev.endereco,
-      localizacao: ctoSel.lat && ctoSel.lon 
-        ? `https://www.google.com/maps/search/?api=1&query=${ctoSel.lat},${ctoSel.lon}` 
+      localizacao: ctoSel.lat && ctoSel.lon
+        ? `https://www.google.com/maps/search/?api=1&query=${ctoSel.lat},${ctoSel.lon}`
         : prev.localizacao
     }));
+
+    setAlteracoesNaoSalvas(true);
     setMostrarSugestoes(false);
+    setIndiceAtivo(-1);
+
+    if (errors.cto) {
+      setErrors(prev => ({ ...prev, cto: '' }));
+    }
+  };
+
+  const handleCtoKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      if (mostrarSugestoes) {
+        e.preventDefault();
+        setMostrarSugestoes(false);
+      }
+      return;
+    }
+
+    if (!mostrarSugestoes || ctoSuggestions.length === 0) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setIndiceAtivo(prev => (prev + 1) % ctoSuggestions.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setIndiceAtivo(prev => (prev - 1 + ctoSuggestions.length) % ctoSuggestions.length);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const alvo = ctoSuggestions[indiceAtivo] || ctoSuggestions[0];
+      if (alvo) selecionarCto(alvo);
+    }
   };
 
   const validarFormulario = (): boolean => {
+    const novosErros: Record<string, string> = {};
+
+    if (!formData.codigoOS.trim()) {
+      novosErros.codigoOS = 'Informe o código da O.S.';
+    }
+
+    if (!formData.cto.trim()) {
+      novosErros.cto = 'Informe a CTO.';
+    }
+
+    setErrors(novosErros);
+
+    if (Object.keys(novosErros).length > 0) {
+      const primeiroCampo = Object.keys(novosErros)[0];
+      document.getElementById(`cto-${primeiroCampo}`)?.focus();
+      return false;
+    }
+
     return true;
   };
 
@@ -186,6 +248,7 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
           });
 
           toast.success('Ordem de Serviço CTO atualizada com sucesso!');
+          setAlteracoesNaoSalvas(false);
         } else {
           const criadoPor = user ? {
             uid: user.uid,
@@ -216,6 +279,9 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
   const limparFormulario = () => {
     setFormData(criarOSVazia());
     setErrors({});
+    setAlteracoesNaoSalvas(false);
+    setMostrarSugestoes(false);
+    setIndiceAtivo(-1);
   };
 
   const handleGerarTxt = () => {
@@ -249,191 +315,222 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
   };
 
   return (
-    <div style={formContainerStyle}>
+    <div style={{ ...formContainerStyle, maxWidth: '960px' }}>
       <div style={formCardStyle}>
-        <h2 style={{
-          textAlign: 'center',
-          marginBottom: '30px',
-          color: 'var(--text-main)',
-          borderBottom: '2px solid #007bff',
-          paddingBottom: '10px'
-        }}>
-          🏢 Ordem de Serviço — Cto
-        </h2>
+        <form onSubmit={handleSubmit} className="cto-form" noValidate>
+          <header className="cto-header">
+            <div>
+              <div className="cto-eyebrow">Ordem de Serviço</div>
+              <div className="cto-title-row">
+                <h2 className="cto-title">{formularioId ? 'Editar O.S' : 'Nova O.S'}</h2>
+                <span className="cto-badge">CTO</span>
+              </div>
+              <div className="cto-meta">
+                <span>Abertura: <strong>{formData.dataHoraAbertura || '—'}</strong></span>
+              </div>
+            </div>
 
-        <form onSubmit={handleSubmit}>
-          <CampoDataHora value={formData.dataHoraAbertura} />
+            {alteracoesNaoSalvas && (
+              <span className="cto-dirty">
+                <span className="cto-dirty-dot" />
+                Alterações não salvas
+              </span>
+            )}
+          </header>
 
-          <section style={secaoStyle}>
-            <h3 style={secaoTituloStyle}>📋 Identificação</h3>
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: !modoGerenciamento ? '1fr 1fr 1fr' : '1fr 1fr',
-              gap: '20px'
-            }}>
+          <section className="cto-section">
+            <h3 className="cto-section-title">
+              <CtoIcon name="id" />
+              Identificação
+            </h3>
+            <div className={`cto-grid ${!modoGerenciamento ? 'cto-grid-3' : 'cto-grid-2'}`}>
               <div>
-                <label style={labelStyle}>
-                  CÓDIGO DA O.S:
+                <label className="cto-label" htmlFor="cto-codigoOS">
+                  Código da O.S <span className="cto-required">*</span>
                 </label>
                 <input
+                  id="cto-codigoOS"
                   type="text"
+                  className="cto-control"
                   value={formData.codigoOS}
                   onChange={(e) => handleChange('codigoOS', e.target.value)}
-                  style={inputStyle}
                   placeholder="Ex: OS-2024-001"
+                  aria-invalid={!!errors.codigoOS}
+                  aria-describedby={errors.codigoOS ? 'cto-erro-codigoOS' : undefined}
                 />
+                {errors.codigoOS && (
+                  <p className="cto-error" id="cto-erro-codigoOS" role="alert">
+                    <CtoIcon name="alert" size={13} /> {errors.codigoOS}
+                  </p>
+                )}
               </div>
 
               {!modoGerenciamento && (
                 <div>
-                  <label style={labelStyle}>STATUS INICIAL:</label>
+                  <label className="cto-label" htmlFor="cto-status">Status inicial</label>
                   <select
+                    id="cto-status"
+                    className="cto-control"
                     value={status}
-                    onChange={(e) => setStatus(e.target.value as StatusFormulario)}
-                    style={inputStyle}
+                    onChange={(e) => {
+                      setStatus(e.target.value as StatusFormulario);
+                      setAlteracoesNaoSalvas(true);
+                    }}
                   >
-                    <option value="pendente">⏳ Pendente</option>
-                    <option value="aguardando">⏸️ Aguardando</option>
-                    <option value="agendamento">📅 Agendamento</option>
+                    <option value="pendente">Pendente</option>
+                    <option value="aguardando">Aguardando</option>
+                    <option value="agendamento">Agendamento</option>
                   </select>
                 </div>
               )}
 
               <div style={{ position: 'relative' }}>
-                <label style={labelStyle}>
-                  CTO:
+                <label className="cto-label" htmlFor="cto-cto">
+                  CTO <span className="cto-required">*</span>
                 </label>
                 <input
+                  id="cto-cto"
                   type="text"
+                  className="cto-control"
                   value={formData.cto}
                   onChange={(e) => handleCtoChange(e.target.value)}
                   onBlur={() => setTimeout(() => setMostrarSugestoes(false), 200)}
                   onFocus={() => {
                     if (formData.cto.trim().length >= 2) {
-                      handleCtoChange(formData.cto);
+                      filtrarCtos(formData.cto);
                     }
                   }}
-                  style={inputStyle}
+                  onKeyDown={handleCtoKeyDown}
                   placeholder="Ex: CTO-ABC-001"
                   autoComplete="off"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded={mostrarSugestoes}
+                  aria-controls="cto-sugestoes"
+                  aria-activedescendant={mostrarSugestoes && indiceAtivo >= 0 ? `cto-sugestao-${indiceAtivo}` : undefined}
+                  aria-invalid={!!errors.cto}
+                  aria-describedby={errors.cto ? 'cto-erro-cto' : undefined}
                 />
-                {mostrarSugestoes && ctoSuggestions.length > 0 && (
-                  <ul style={{
-                    position: 'absolute',
-                    top: '100%',
-                    left: 0,
-                    right: 0,
-                    backgroundColor: 'var(--bg-card)',
-                    border: '1px solid var(--input-border)',
-                    borderRadius: '4px',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                    maxHeight: '200px',
-                    overflowY: 'auto',
-                    zIndex: 1000,
-                    listStyle: 'none',
-                    margin: 0,
-                    padding: 0,
-                  }}>
-                    {ctoSuggestions.map((suggestion, idx) => (
-                      <li
-                        key={idx}
-                        onClick={() => selecionarCto(suggestion)}
-                        style={{
-                          padding: '10px 12px',
-                          cursor: 'pointer',
-                          borderBottom: '1px solid var(--input-border)',
-                          color: 'var(--text-main)',
-                          fontSize: '13px',
-                          transition: 'background-color 0.2s',
-                          textAlign: 'left',
-                          backgroundColor: hoveredIndex === idx ? 'rgba(0, 123, 255, 0.1)' : 'transparent',
-                        }}
-                        onMouseEnter={() => setHoveredIndex(idx)}
-                        onMouseLeave={() => setHoveredIndex(null)}
-                      >
-                        <div style={{ fontWeight: 'bold' }}>{suggestion.c}</div>
-                        <div style={{ fontSize: '11px', color: '#6c757d', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          📍 {suggestion.e}
-                        </div>
-                      </li>
-                    ))}
+                {errors.cto && (
+                  <p className="cto-error" id="cto-erro-cto" role="alert">
+                    <CtoIcon name="alert" size={13} /> {errors.cto}
+                  </p>
+                )}
+
+                {mostrarSugestoes && (
+                  <ul className="cto-suggestions" id="cto-sugestoes" role="listbox">
+                    {carregandoCtos ? (
+                      <li className="cto-suggestion-empty">Carregando base de CTOs...</li>
+                    ) : ctoSuggestions.length === 0 ? (
+                      <li className="cto-suggestion-empty">Nenhuma CTO encontrada.</li>
+                    ) : (
+                      ctoSuggestions.map((suggestion, idx) => (
+                        <li
+                          key={`${suggestion.c}-${idx}`}
+                          id={`cto-sugestao-${idx}`}
+                          role="option"
+                          aria-selected={indiceAtivo === idx}
+                          className="cto-suggestion"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => selecionarCto(suggestion)}
+                          onMouseEnter={() => setIndiceAtivo(idx)}
+                        >
+                          <div className="cto-suggestion-codigo">
+                            {destacarTermo(suggestion.c, formData.cto)}
+                          </div>
+                          <div className="cto-suggestion-endereco">
+                            {suggestion.e}
+                          </div>
+                        </li>
+                      ))
+                    )}
                   </ul>
                 )}
               </div>
             </div>
           </section>
 
-          <section style={secaoStyle}>
-            <h3 style={secaoTituloStyle}>📍 Local e Região</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+          <section className="cto-section">
+            <h3 className="cto-section-title">
+              <CtoIcon name="pin" />
+              Local e Região
+            </h3>
+            <div className="cto-grid cto-grid-regiao">
               <div>
-                <label style={labelStyle}>
-                  REGIÃO:
-                </label>
+                <label className="cto-label" htmlFor="cto-regiao">Região</label>
                 <input
+                  id="cto-regiao"
                   type="text"
+                  className="cto-control"
                   value={formData.regiao}
                   onChange={(e) => handleChange('regiao', e.target.value)}
-                  style={inputStyle}
                   placeholder="Ex: Centro, Norte, Sul"
                 />
               </div>
 
               <div>
-                <label style={labelStyle}>ENDEREÇO:</label>
+                <label className="cto-label" htmlFor="cto-endereco">Endereço</label>
                 <input
+                  id="cto-endereco"
                   type="text"
+                  className="cto-control"
                   value={formData.endereco}
                   onChange={(e) => handleChange('endereco', e.target.value)}
-                  style={inputStyle}
                   placeholder="Endereço completo do local da O.S"
                 />
               </div>
 
-              <div style={{ gridColumn: '1 / -1' }}>
-                <label style={labelStyle}>LOCALIZAÇÃO:</label>
+              <div className="cto-span-2">
+                <label className="cto-label" htmlFor="cto-localizacao">Localização</label>
                 <input
+                  id="cto-localizacao"
                   type="text"
+                  className="cto-control"
                   value={formData.localizacao}
                   onChange={(e) => handleChange('localizacao', e.target.value)}
-                  style={inputStyle}
                   placeholder="Pontos de referência, coordenadas, etc."
                 />
               </div>
             </div>
           </section>
 
-          <section style={secaoStyle}>
-            <h3 style={secaoTituloStyle}>🔌 CTO</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px' }}>
+          <section className="cto-section">
+            <h3 className="cto-section-title">
+              <CtoIcon name="network" />
+              CTO
+            </h3>
+            <div className="cto-grid cto-grid-3">
               <div>
-                <label style={labelStyle}>SPLITTER:</label>
+                <label className="cto-label" htmlFor="cto-splitter">Splitter</label>
                 <input
+                  id="cto-splitter"
                   type="text"
+                  className="cto-control"
                   value={formData.splitter}
                   onChange={(e) => handleChange('splitter', e.target.value)}
-                  style={inputStyle}
                   placeholder="Ex: SP-001"
                 />
               </div>
 
               <div>
-                <label style={labelStyle}>UPC OU APC:</label>
+                <label className="cto-label" htmlFor="cto-upc">UPC ou APC</label>
                 <input
+                  id="cto-upc"
                   type="text"
+                  className="cto-control"
                   value={formData.upcOuApc}
                   onChange={(e) => handleChange('upcOuApc', e.target.value)}
-                  style={inputStyle}
                   placeholder="Ex: UPC-001 ou APC-002"
                 />
               </div>
 
               <div>
-                <label style={labelStyle}>IDENTIFICADA [S/N]:</label>
+                <label className="cto-label" htmlFor="cto-identificada">Identificada [S/N]</label>
                 <select
+                  id="cto-identificada"
+                  className="cto-control"
                   value={formData.identificada}
                   onChange={(e) => handleChange('identificada', e.target.value)}
-                  style={inputStyle}
                 >
                   <option value="">Selecione...</option>
                   <option value="S">Sim</option>
@@ -443,84 +540,92 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
             </div>
           </section>
 
-          <section style={secaoStyle}>
-            <h3 style={secaoTituloStyle}>📶 Níveis de Sinal</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+          <section className="cto-section">
+            <h3 className="cto-section-title">
+              <CtoIcon name="signal" />
+              Níveis de Sinal
+            </h3>
+            <div className="cto-grid cto-grid-2">
               <div>
-                <label style={labelStyle}>NÍVEL ANTES:</label>
-                <input
-                  type="text"
-                  value={formData.nivelAntes}
-                  onChange={(e) => handleChange('nivelAntes', e.target.value)}
-                  style={inputStyle}
-                  placeholder="Ex: -15 dBm"
-                />
+                <label className="cto-label" htmlFor="cto-nivel-antes">Nível antes</label>
+                <div className="cto-input-group">
+                  <input
+                    id="cto-nivel-antes"
+                    type="text"
+                    className="cto-control"
+                    value={formData.nivelAntes}
+                    onChange={(e) => handleChange('nivelAntes', e.target.value)}
+                    placeholder="Ex: -15"
+                  />
+                  <span className="cto-input-suffix">dBm</span>
+                </div>
               </div>
 
               <div>
-                <label style={labelStyle}>NÍVEL DEPOIS:</label>
-                <input
-                  type="text"
-                  value={formData.nivelPos}
-                  onChange={(e) => handleChange('nivelPos', e.target.value)}
-                  style={inputStyle}
-                  placeholder="Ex: -10 dBm"
-                />
+                <label className="cto-label" htmlFor="cto-nivel-depois">Nível depois</label>
+                <div className="cto-input-group">
+                  <input
+                    id="cto-nivel-depois"
+                    type="text"
+                    className="cto-control"
+                    value={formData.nivelPos}
+                    onChange={(e) => handleChange('nivelPos', e.target.value)}
+                    placeholder="Ex: -10"
+                  />
+                  <span className="cto-input-suffix">dBm</span>
+                </div>
               </div>
             </div>
           </section>
 
-          <section style={{ ...secaoStyle, marginBottom: '30px' }}>
-            <h3 style={secaoTituloStyle}>🛠️ Detalhes da O.S</h3>
+          <section className="cto-section">
+            <h3 className="cto-section-title">
+              <CtoIcon name="wrench" />
+              Detalhes da O.S
+            </h3>
 
-            <div style={{ marginBottom: '20px' }}>
-              <label style={labelStyle}>
-                PROBLEMA:
-              </label>
+            <div style={{ marginBottom: '16px' }}>
+              <label className="cto-label" htmlFor="cto-problema">Problema</label>
               <textarea
+                id="cto-problema"
+                className="cto-control"
                 value={formData.problema}
                 onChange={(e) => handleChange('problema', e.target.value)}
-                style={{
-                  ...textareaStyle,
-                  minHeight: '80px'
-                }}
+                style={{ minHeight: '88px' }}
                 placeholder="Descreva detalhadamente o problema encontrado..."
               />
             </div>
 
-            <div style={{ marginBottom: '20px' }}>
-              <label style={labelStyle}>
-                RESOLUÇÃO:
-              </label>
+            <div style={{ marginBottom: '16px' }}>
+              <label className="cto-label" htmlFor="cto-resolucao">Resolução</label>
               <textarea
+                id="cto-resolucao"
+                className="cto-control"
                 value={formData.resolucao}
                 onChange={(e) => handleChange('resolucao', e.target.value)}
-                style={{
-                  ...textareaStyle,
-                  minHeight: '80px'
-                }}
+                style={{ minHeight: '88px' }}
                 placeholder="Descreva as ações tomadas para resolver o problema..."
               />
             </div>
 
             <div>
-              <label style={labelStyle}>MATERIAL UTILIZADO:</label>
+              <label className="cto-label" htmlFor="cto-material">Material utilizado</label>
               <textarea
+                id="cto-material"
+                className="cto-control"
                 value={formData.materialUtilizado}
                 onChange={(e) => handleChange('materialUtilizado', e.target.value)}
-                style={{
-                  ...textareaStyle,
-                  minHeight: '60px'
-                }}
+                style={{ minHeight: '72px' }}
                 placeholder="Liste os materiais utilizados no reparo..."
               />
             </div>
           </section>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '15px', marginTop: '30px' }}>
+          <div className="cto-actions">
             {modoGerenciamento ? (
               <button
                 type="button"
+                className="cto-btn cto-btn-success"
                 onClick={async () => {
                   if (!formularioId) return;
 
@@ -534,6 +639,7 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
                       dadosAlterados: formData
                     });
 
+                    setAlteracoesNaoSalvas(false);
                     onFinalizar && onFinalizar(formularioId);
                   } catch (error) {
                     logger.error('Erro ao salvar antes de finalizar:', error);
@@ -541,43 +647,29 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
                   }
                 }}
                 disabled={!formularioId}
-                style={{
-                  ...buttonStyle,
-                  backgroundColor: '#ffc107',
-                  color: '#212529',
-                  flex: '1'
-                }}
               >
-                ✅ Finalizar Ordem
+                <CtoIcon name="check" />
+                Finalizar Ordem
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={limparFormulario}
-                style={{
-                  ...buttonStyle,
-                  backgroundColor: '#6c757d',
-                  flex: '1'
-                }}
-              >
-                🗑️ Limpar Formulário
+              <button type="button" className="cto-btn cto-btn-ghost" onClick={limparFormulario}>
+                <CtoIcon name="trash" />
+                Limpar Formulário
               </button>
             )}
 
-            <div style={{ display: 'flex', gap: '10px', flex: '2' }}>
-              <button type="button" onClick={handleGerarTxt} style={{ ...buttonStyle, backgroundColor: '#17a2b8' }}>
-                📄 Gerar TXT
+            <div className="cto-actions-right">
+              <button type="button" className="cto-btn cto-btn-secondary" onClick={handleGerarTxt}>
+                <CtoIcon name="file" />
+                Gerar TXT
               </button>
 
               <button
                 type="submit"
-                style={{
-                  ...buttonStyle,
-                  backgroundColor: '#28a745',
-                  flex: 1
-                }}
+                className={`cto-btn ${modoGerenciamento ? 'cto-btn-secondary' : 'cto-btn-primary'}`}
               >
-                💾 {modoGerenciamento ? 'Salvar Alterações' : 'Salvar'}
+                <CtoIcon name="save" />
+                {modoGerenciamento ? 'Salvar Alterações' : 'Salvar'}
               </button>
             </div>
           </div>

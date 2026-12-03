@@ -1,0 +1,411 @@
+.cto-form {
+  --cto-accent: #007bff;
+  --cto-accent-soft: rgba(0, 123, 255, 0.12);
+  --cto-danger: #dc3545;
+}
+
+/* ---------- Cabeçalho ---------- */
+.cto-form .cto-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.cto-form .cto-eyebrow {
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.cto-form .cto-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cto-form .cto-title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.cto-form .cto-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--cto-accent-soft);
+  color: var(--cto-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.cto-form .cto-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.cto-form .cto-meta strong {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.cto-form .cto-dirty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 193, 7, 0.14);
+  color: #9a6b00;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .cto-form .cto-dirty {
+  color: #ffc107;
+}
+
+.cto-form .cto-dirty-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffc107;
+}
+
+/* ---------- Cartões ---------- */
+.cto-form .cto-section {
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+  background: transparent;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cto-form .cto-section:hover {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+}
+
+.cto-form .cto-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding-left: 10px;
+  border-left: 3px solid var(--cto-accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.cto-form .cto-section-title svg {
+  color: var(--cto-accent);
+}
+
+/* ---------- Grids ---------- */
+.cto-form .cto-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.cto-form .cto-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cto-form .cto-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.cto-form .cto-grid-regiao {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+.cto-form .cto-span-2 {
+  grid-column: 1 / -1;
+}
+
+/* ---------- Labels e campos ---------- */
+.cto-form .cto-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.cto-form .cto-required {
+  color: var(--cto-danger);
+}
+
+.cto-form .cto-control {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid var(--input-border);
+  border-radius: 6px;
+  background: var(--input-bg);
+  color: var(--text-main);
+  font-size: 14px;
+  font-family: inherit;
+  line-height: 1.4;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cto-form .cto-control::placeholder {
+  color: var(--text-muted);
+  opacity: 0.65;
+}
+
+.cto-form .cto-control:hover {
+  border-color: var(--text-muted);
+}
+
+.cto-form .cto-control:focus {
+  outline: none;
+  border-color: var(--cto-accent);
+  box-shadow: 0 0 0 3px var(--cto-accent-soft);
+}
+
+.cto-form .cto-control[aria-invalid="true"] {
+  border-color: var(--cto-danger);
+  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.12);
+}
+
+.cto-form textarea.cto-control {
+  resize: vertical;
+}
+
+.cto-form .cto-control option {
+  background: var(--bg-card);
+  color: var(--text-main);
+}
+
+.cto-form .cto-error {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 5px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--cto-danger);
+}
+
+/* ---------- Sufixo (dBm) ---------- */
+.cto-form .cto-input-group {
+  position: relative;
+}
+
+.cto-form .cto-input-group .cto-control {
+  padding-right: 54px;
+}
+
+.cto-form .cto-input-suffix {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* ---------- Autocomplete CTO ---------- */
+.cto-form .cto-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  max-height: 240px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+}
+
+.cto-form .cto-suggestion {
+  padding: 9px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.cto-form .cto-suggestion[aria-selected="true"] {
+  background: var(--cto-accent-soft);
+}
+
+.cto-form .cto-suggestion-codigo {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.cto-form .cto-suggestion-endereco {
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cto-form mark.cto-highlight {
+  background: transparent;
+  color: var(--cto-accent);
+  font-weight: 700;
+}
+
+.cto-form .cto-suggestion-empty {
+  padding: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* ---------- Botões e barra de ações ---------- */
+.cto-form .cto-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 16px 0 4px;
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-card);
+}
+
+.cto-form .cto-actions-right {
+  display: flex;
+  gap: 10px;
+}
+
+.cto-form .cto-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.cto-form .cto-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--cto-accent-soft);
+}
+
+.cto-form .cto-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cto-form .cto-btn-primary {
+  background: var(--cto-accent);
+  color: #ffffff;
+}
+
+.cto-form .cto-btn-primary:hover {
+  background: #0069d9;
+}
+
+.cto-form .cto-btn-success {
+  background: #28a745;
+  color: #ffffff;
+}
+
+.cto-form .cto-btn-success:hover {
+  background: #218838;
+}
+
+.cto-form .cto-btn-secondary {
+  border-color: var(--input-border);
+  color: var(--text-main);
+}
+
+.cto-form .cto-btn-secondary:hover {
+  border-color: var(--cto-accent);
+  color: var(--cto-accent);
+}
+
+.cto-form .cto-btn-ghost {
+  padding-right: 8px;
+  padding-left: 8px;
+  color: var(--text-muted);
+}
+
+.cto-form .cto-btn-ghost:hover {
+  color: var(--cto-danger);
+}
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 720px) {
+  .cto-form .cto-grid-2,
+  .cto-form .cto-grid-3,
+  .cto-form .cto-grid-regiao {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cto-form .cto-span-2 {
+    grid-column: auto;
+  }
+
+  .cto-form .cto-header {
+    flex-direction: column;
+  }
+
+  .cto-form .cto-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .cto-form .cto-actions-right {
+    flex-direction: column-reverse;
+  }
+
+  .cto-form .cto-btn {
+    width: 100%;
+  }
+}
