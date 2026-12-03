@@ -15,8 +15,9 @@ import { formContainerStyle, formCardStyle } from '../../shared/styles/forms';
 import { toast } from '../../shared/components/Toast';
 import { registrarAcaoAuditoria } from '../../shared/utils/auditoriaHelper';
 import { StatusFormulario } from '../../shared/types/formularioSalvo';
-import { CtoIcon } from './CtoIcon';
-import './ctoForm.css';
+import { FormIcon } from '../../shared/components/FormIcon';
+import { FormHeader } from '../../shared/components/FormHeader';
+import '../../shared/styles/formVisual.css';
 
 interface CtoData {
   c: string; // codigo
@@ -64,7 +65,7 @@ const destacarTermo = (texto: string, termo: string): React.ReactNode => {
   return (
     <>
       {texto.slice(0, indice)}
-      <mark className="cto-highlight">{texto.slice(indice, indice + busca.length)}</mark>
+      <mark className="fv-highlight">{texto.slice(indice, indice + busca.length)}</mark>
       {texto.slice(indice + busca.length)}
     </>
   );
@@ -223,7 +224,7 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
 
     if (Object.keys(novosErros).length > 0) {
       const primeiroCampo = Object.keys(novosErros)[0];
-      document.getElementById(`cto-${primeiroCampo}`)?.focus();
+      document.getElementById(`fv-${primeiroCampo}`)?.focus();
       return false;
     }
 
@@ -317,60 +318,47 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
   return (
     <div style={{ ...formContainerStyle, maxWidth: '960px' }}>
       <div style={formCardStyle}>
-        <form onSubmit={handleSubmit} className="cto-form" noValidate>
-          <header className="cto-header">
-            <div>
-              <div className="cto-eyebrow">Ordem de Serviço</div>
-              <div className="cto-title-row">
-                <h2 className="cto-title">{formularioId ? 'Editar O.S' : 'Nova O.S'}</h2>
-                <span className="cto-badge">CTO</span>
-              </div>
-              <div className="cto-meta">
-                <span>Abertura: <strong>{formData.dataHoraAbertura || '—'}</strong></span>
-              </div>
-            </div>
+        <form onSubmit={handleSubmit} className="fv-form" noValidate>
+          <FormHeader
+            tipo="CTO"
+            editando={!!formularioId}
+            dataHoraAbertura={formData.dataHoraAbertura}
+            alteracoesNaoSalvas={alteracoesNaoSalvas}
+          />
 
-            {alteracoesNaoSalvas && (
-              <span className="cto-dirty">
-                <span className="cto-dirty-dot" />
-                Alterações não salvas
-              </span>
-            )}
-          </header>
-
-          <section className="cto-section">
-            <h3 className="cto-section-title">
-              <CtoIcon name="id" />
+          <section className="fv-section">
+            <h3 className="fv-section-title">
+              <FormIcon name="id" />
               Identificação
             </h3>
-            <div className={`cto-grid ${!modoGerenciamento ? 'cto-grid-3' : 'cto-grid-2'}`}>
+            <div className={`fv-grid ${!modoGerenciamento ? 'fv-grid-3' : 'fv-grid-2'}`}>
               <div>
-                <label className="cto-label" htmlFor="cto-codigoOS">
-                  Código da O.S <span className="cto-required">*</span>
+                <label className="fv-label" htmlFor="fv-codigoOS">
+                  Código da O.S <span className="fv-required">*</span>
                 </label>
                 <input
-                  id="cto-codigoOS"
+                  id="fv-codigoOS"
                   type="text"
-                  className="cto-control"
+                  className="fv-control"
                   value={formData.codigoOS}
                   onChange={(e) => handleChange('codigoOS', e.target.value)}
                   placeholder="Ex: OS-2024-001"
                   aria-invalid={!!errors.codigoOS}
-                  aria-describedby={errors.codigoOS ? 'cto-erro-codigoOS' : undefined}
+                  aria-describedby={errors.codigoOS ? 'fv-erro-codigoOS' : undefined}
                 />
                 {errors.codigoOS && (
-                  <p className="cto-error" id="cto-erro-codigoOS" role="alert">
-                    <CtoIcon name="alert" size={13} /> {errors.codigoOS}
+                  <p className="fv-error" id="fv-erro-codigoOS" role="alert">
+                    <FormIcon name="alert" size={13} /> {errors.codigoOS}
                   </p>
                 )}
               </div>
 
               {!modoGerenciamento && (
                 <div>
-                  <label className="cto-label" htmlFor="cto-status">Status inicial</label>
+                  <label className="fv-label" htmlFor="fv-status">Status inicial</label>
                   <select
-                    id="cto-status"
-                    className="cto-control"
+                    id="fv-status"
+                    className="fv-control"
                     value={status}
                     onChange={(e) => {
                       setStatus(e.target.value as StatusFormulario);
@@ -385,13 +373,13 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
               )}
 
               <div style={{ position: 'relative' }}>
-                <label className="cto-label" htmlFor="cto-cto">
-                  CTO <span className="cto-required">*</span>
+                <label className="fv-label" htmlFor="fv-cto">
+                  CTO <span className="fv-required">*</span>
                 </label>
                 <input
-                  id="cto-cto"
+                  id="fv-cto"
                   type="text"
-                  className="cto-control"
+                  className="fv-control"
                   value={formData.cto}
                   onChange={(e) => handleCtoChange(e.target.value)}
                   onBlur={() => setTimeout(() => setMostrarSugestoes(false), 200)}
@@ -406,39 +394,39 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
                   role="combobox"
                   aria-autocomplete="list"
                   aria-expanded={mostrarSugestoes}
-                  aria-controls="cto-sugestoes"
-                  aria-activedescendant={mostrarSugestoes && indiceAtivo >= 0 ? `cto-sugestao-${indiceAtivo}` : undefined}
+                  aria-controls="fv-sugestoes"
+                  aria-activedescendant={mostrarSugestoes && indiceAtivo >= 0 ? `fv-sugestao-${indiceAtivo}` : undefined}
                   aria-invalid={!!errors.cto}
-                  aria-describedby={errors.cto ? 'cto-erro-cto' : undefined}
+                  aria-describedby={errors.cto ? 'fv-erro-cto' : undefined}
                 />
                 {errors.cto && (
-                  <p className="cto-error" id="cto-erro-cto" role="alert">
-                    <CtoIcon name="alert" size={13} /> {errors.cto}
+                  <p className="fv-error" id="fv-erro-cto" role="alert">
+                    <FormIcon name="alert" size={13} /> {errors.cto}
                   </p>
                 )}
 
                 {mostrarSugestoes && (
-                  <ul className="cto-suggestions" id="cto-sugestoes" role="listbox">
+                  <ul className="fv-suggestions" id="fv-sugestoes" role="listbox">
                     {carregandoCtos ? (
-                      <li className="cto-suggestion-empty">Carregando base de CTOs...</li>
+                      <li className="fv-suggestion-empty">Carregando base de CTOs...</li>
                     ) : ctoSuggestions.length === 0 ? (
-                      <li className="cto-suggestion-empty">Nenhuma CTO encontrada.</li>
+                      <li className="fv-suggestion-empty">Nenhuma CTO encontrada.</li>
                     ) : (
                       ctoSuggestions.map((suggestion, idx) => (
                         <li
                           key={`${suggestion.c}-${idx}`}
-                          id={`cto-sugestao-${idx}`}
+                          id={`fv-sugestao-${idx}`}
                           role="option"
                           aria-selected={indiceAtivo === idx}
-                          className="cto-suggestion"
+                          className="fv-suggestion"
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => selecionarCto(suggestion)}
                           onMouseEnter={() => setIndiceAtivo(idx)}
                         >
-                          <div className="cto-suggestion-codigo">
+                          <div className="fv-suggestion-codigo">
                             {destacarTermo(suggestion.c, formData.cto)}
                           </div>
-                          <div className="cto-suggestion-endereco">
+                          <div className="fv-suggestion-endereco">
                             {suggestion.e}
                           </div>
                         </li>
@@ -450,18 +438,18 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
             </div>
           </section>
 
-          <section className="cto-section">
-            <h3 className="cto-section-title">
-              <CtoIcon name="pin" />
+          <section className="fv-section">
+            <h3 className="fv-section-title">
+              <FormIcon name="pin" />
               Local e Região
             </h3>
-            <div className="cto-grid cto-grid-regiao">
+            <div className="fv-grid fv-grid-regiao">
               <div>
-                <label className="cto-label" htmlFor="cto-regiao">Região</label>
+                <label className="fv-label" htmlFor="fv-regiao">Região</label>
                 <input
-                  id="cto-regiao"
+                  id="fv-regiao"
                   type="text"
-                  className="cto-control"
+                  className="fv-control"
                   value={formData.regiao}
                   onChange={(e) => handleChange('regiao', e.target.value)}
                   placeholder="Ex: Centro, Norte, Sul"
@@ -469,23 +457,23 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
               </div>
 
               <div>
-                <label className="cto-label" htmlFor="cto-endereco">Endereço</label>
+                <label className="fv-label" htmlFor="fv-endereco">Endereço</label>
                 <input
-                  id="cto-endereco"
+                  id="fv-endereco"
                   type="text"
-                  className="cto-control"
+                  className="fv-control"
                   value={formData.endereco}
                   onChange={(e) => handleChange('endereco', e.target.value)}
                   placeholder="Endereço completo do local da O.S"
                 />
               </div>
 
-              <div className="cto-span-2">
-                <label className="cto-label" htmlFor="cto-localizacao">Localização</label>
+              <div className="fv-span-2">
+                <label className="fv-label" htmlFor="fv-localizacao">Localização</label>
                 <input
-                  id="cto-localizacao"
+                  id="fv-localizacao"
                   type="text"
-                  className="cto-control"
+                  className="fv-control"
                   value={formData.localizacao}
                   onChange={(e) => handleChange('localizacao', e.target.value)}
                   placeholder="Pontos de referência, coordenadas, etc."
@@ -494,18 +482,18 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
             </div>
           </section>
 
-          <section className="cto-section">
-            <h3 className="cto-section-title">
-              <CtoIcon name="network" />
+          <section className="fv-section">
+            <h3 className="fv-section-title">
+              <FormIcon name="network" />
               CTO
             </h3>
-            <div className="cto-grid cto-grid-3">
+            <div className="fv-grid fv-grid-3">
               <div>
-                <label className="cto-label" htmlFor="cto-splitter">Splitter</label>
+                <label className="fv-label" htmlFor="fv-splitter">Splitter</label>
                 <input
-                  id="cto-splitter"
+                  id="fv-splitter"
                   type="text"
-                  className="cto-control"
+                  className="fv-control"
                   value={formData.splitter}
                   onChange={(e) => handleChange('splitter', e.target.value)}
                   placeholder="Ex: SP-001"
@@ -513,11 +501,11 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
               </div>
 
               <div>
-                <label className="cto-label" htmlFor="cto-upc">UPC ou APC</label>
+                <label className="fv-label" htmlFor="fv-upc">UPC ou APC</label>
                 <input
-                  id="cto-upc"
+                  id="fv-upc"
                   type="text"
-                  className="cto-control"
+                  className="fv-control"
                   value={formData.upcOuApc}
                   onChange={(e) => handleChange('upcOuApc', e.target.value)}
                   placeholder="Ex: UPC-001 ou APC-002"
@@ -525,10 +513,10 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
               </div>
 
               <div>
-                <label className="cto-label" htmlFor="cto-identificada">Identificada [S/N]</label>
+                <label className="fv-label" htmlFor="fv-identificada">Identificada [S/N]</label>
                 <select
-                  id="cto-identificada"
-                  className="cto-control"
+                  id="fv-identificada"
+                  className="fv-control"
                   value={formData.identificada}
                   onChange={(e) => handleChange('identificada', e.target.value)}
                 >
@@ -540,55 +528,55 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
             </div>
           </section>
 
-          <section className="cto-section">
-            <h3 className="cto-section-title">
-              <CtoIcon name="signal" />
+          <section className="fv-section">
+            <h3 className="fv-section-title">
+              <FormIcon name="signal" />
               Níveis de Sinal
             </h3>
-            <div className="cto-grid cto-grid-2">
+            <div className="fv-grid fv-grid-2">
               <div>
-                <label className="cto-label" htmlFor="cto-nivel-antes">Nível antes</label>
-                <div className="cto-input-group">
+                <label className="fv-label" htmlFor="fv-nivel-antes">Nível antes</label>
+                <div className="fv-input-group">
                   <input
-                    id="cto-nivel-antes"
+                    id="fv-nivel-antes"
                     type="text"
-                    className="cto-control"
+                    className="fv-control"
                     value={formData.nivelAntes}
                     onChange={(e) => handleChange('nivelAntes', e.target.value)}
                     placeholder="Ex: -15"
                   />
-                  <span className="cto-input-suffix">dBm</span>
+                  <span className="fv-input-suffix">dBm</span>
                 </div>
               </div>
 
               <div>
-                <label className="cto-label" htmlFor="cto-nivel-depois">Nível depois</label>
-                <div className="cto-input-group">
+                <label className="fv-label" htmlFor="fv-nivel-depois">Nível depois</label>
+                <div className="fv-input-group">
                   <input
-                    id="cto-nivel-depois"
+                    id="fv-nivel-depois"
                     type="text"
-                    className="cto-control"
+                    className="fv-control"
                     value={formData.nivelPos}
                     onChange={(e) => handleChange('nivelPos', e.target.value)}
                     placeholder="Ex: -10"
                   />
-                  <span className="cto-input-suffix">dBm</span>
+                  <span className="fv-input-suffix">dBm</span>
                 </div>
               </div>
             </div>
           </section>
 
-          <section className="cto-section">
-            <h3 className="cto-section-title">
-              <CtoIcon name="wrench" />
+          <section className="fv-section">
+            <h3 className="fv-section-title">
+              <FormIcon name="wrench" />
               Detalhes da O.S
             </h3>
 
             <div style={{ marginBottom: '16px' }}>
-              <label className="cto-label" htmlFor="cto-problema">Problema</label>
+              <label className="fv-label" htmlFor="fv-problema">Problema</label>
               <textarea
-                id="cto-problema"
-                className="cto-control"
+                id="fv-problema"
+                className="fv-control"
                 value={formData.problema}
                 onChange={(e) => handleChange('problema', e.target.value)}
                 style={{ minHeight: '88px' }}
@@ -597,10 +585,10 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
             </div>
 
             <div style={{ marginBottom: '16px' }}>
-              <label className="cto-label" htmlFor="cto-resolucao">Resolução</label>
+              <label className="fv-label" htmlFor="fv-resolucao">Resolução</label>
               <textarea
-                id="cto-resolucao"
-                className="cto-control"
+                id="fv-resolucao"
+                className="fv-control"
                 value={formData.resolucao}
                 onChange={(e) => handleChange('resolucao', e.target.value)}
                 style={{ minHeight: '88px' }}
@@ -609,10 +597,10 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
             </div>
 
             <div>
-              <label className="cto-label" htmlFor="cto-material">Material utilizado</label>
+              <label className="fv-label" htmlFor="fv-material">Material utilizado</label>
               <textarea
-                id="cto-material"
-                className="cto-control"
+                id="fv-material"
+                className="fv-control"
                 value={formData.materialUtilizado}
                 onChange={(e) => handleChange('materialUtilizado', e.target.value)}
                 style={{ minHeight: '72px' }}
@@ -621,11 +609,11 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
             </div>
           </section>
 
-          <div className="cto-actions">
+          <div className="fv-actions">
             {modoGerenciamento ? (
               <button
                 type="button"
-                className="cto-btn cto-btn-success"
+                className="fv-btn fv-btn-success"
                 onClick={async () => {
                   if (!formularioId) return;
 
@@ -648,27 +636,27 @@ export const FormularioOS: React.FC<FormularioOSProps> = ({ onSubmit, dadosInici
                 }}
                 disabled={!formularioId}
               >
-                <CtoIcon name="check" />
+                <FormIcon name="check" />
                 Finalizar Ordem
               </button>
             ) : (
-              <button type="button" className="cto-btn cto-btn-ghost" onClick={limparFormulario}>
-                <CtoIcon name="trash" />
+              <button type="button" className="fv-btn fv-btn-ghost" onClick={limparFormulario}>
+                <FormIcon name="trash" />
                 Limpar Formulário
               </button>
             )}
 
-            <div className="cto-actions-right">
-              <button type="button" className="cto-btn cto-btn-secondary" onClick={handleGerarTxt}>
-                <CtoIcon name="file" />
+            <div className="fv-actions-right">
+              <button type="button" className="fv-btn fv-btn-secondary" onClick={handleGerarTxt}>
+                <FormIcon name="file" />
                 Gerar TXT
               </button>
 
               <button
                 type="submit"
-                className={`cto-btn ${modoGerenciamento ? 'cto-btn-secondary' : 'cto-btn-primary'}`}
+                className={`fv-btn ${modoGerenciamento ? 'fv-btn-secondary' : 'fv-btn-primary'}`}
               >
-                <CtoIcon name="save" />
+                <FormIcon name="save" />
                 {modoGerenciamento ? 'Salvar Alterações' : 'Salvar'}
               </button>
             </div>

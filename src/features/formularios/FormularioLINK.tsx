@@ -11,11 +11,13 @@ import { firebaseFormularioStorage } from '../../shared/services/firebaseFormula
 import { useAuth } from '../../shared/contexts/AuthContext';
 import { TxtModal } from '../../shared/components/TxtModal';
 import { SelecaoTipoTextoModal, OpcaoTipoTexto } from '../../shared/components/SelecaoTipoTextoModal';
-import { CampoDataHora } from '../../shared/components/CampoDataHora';
-import { labelStyle, inputStyle, buttonStyle, formContainerStyle, formCardStyle } from '../../shared/styles/forms';
+import { formContainerStyle, formCardStyle } from '../../shared/styles/forms';
 import { toast } from '../../shared/components/Toast';
 import { registrarAcaoAuditoria } from '../../shared/utils/auditoriaHelper';
 import { StatusFormulario } from '../../shared/types/formularioSalvo';
+import { FormIcon } from '../../shared/components/FormIcon';
+import { FormHeader } from '../../shared/components/FormHeader';
+import '../../shared/styles/formVisual.css';
 
 type FinalidadeTxtLINK = 'abertura' | 'envio' | 'fechamento' | 'material';
 
@@ -63,24 +65,34 @@ export const FormularioLINK: React.FC<FormularioLINKProps> = ({ onSubmit, dadosI
     }
     return criarLINKVazia();
   });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [alteracoesNaoSalvas, setAlteracoesNaoSalvas] = useState(false);
 
   const [seletorTxtAberto, setSeletorTxtAberto] = useState(false);
   const [txtModalAberto, setTxtModalAberto] = useState(false);
   const [txtConteudo, setTxtConteudo] = useState('');
   const [txtTitulo, setTxtTitulo] = useState('Visualização de Arquivo TXT - LINK');
-  const [isHovered, setIsHovered] = useState(false);
 
   useEffect(() => {
     if (dadosIniciais) {
       setFormData({ ...criarLINKVazia(), ...dadosIniciais });
+      setAlteracoesNaoSalvas(false);
     }
   }, [dadosIniciais]);
+
+  const limparErro = (field: string) => {
+    if (errors[field]) {
+      setErrors(prev => ({ ...prev, [field]: '' }));
+    }
+  };
 
   const handleChange = (field: keyof Omit<OrdemServicoLINK, 'links'>, value: string) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
     }));
+    setAlteracoesNaoSalvas(true);
+    limparErro(field);
   };
 
   const handleLinkChange = (linkId: string, field: keyof Omit<LinkInfo, 'id'>, value: string) => {
@@ -92,6 +104,7 @@ export const FormularioLINK: React.FC<FormularioLINKProps> = ({ onSubmit, dadosI
           : link
       )
     }));
+    setAlteracoesNaoSalvas(true);
   };
 
   const adicionarLink = () => {
@@ -99,6 +112,7 @@ export const FormularioLINK: React.FC<FormularioLINKProps> = ({ onSubmit, dadosI
       ...prev,
       links: [...prev.links, criarLinkVazio()]
     }));
+    setAlteracoesNaoSalvas(true);
   };
 
   const removerLink = (linkId: string) => {
@@ -106,10 +120,30 @@ export const FormularioLINK: React.FC<FormularioLINKProps> = ({ onSubmit, dadosI
       ...prev,
       links: prev.links.filter(link => link.id !== linkId)
     }));
+    setAlteracoesNaoSalvas(true);
+  };
+
+  const validarFormulario = (): boolean => {
+    const novosErros: Record<string, string> = {};
+
+    if (!formData.codigoOS.trim()) {
+      novosErros.codigoOS = 'Informe o código da O.S.';
+    }
+
+    setErrors(novosErros);
+
+    if (Object.keys(novosErros).length > 0) {
+      document.getElementById('fv-link-codigoOS')?.focus();
+      return false;
+    }
+
+    return true;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!validarFormulario()) return;
 
     try {
       logger.log('Dados da O.S LINK:', formData);
@@ -125,6 +159,7 @@ export const FormularioLINK: React.FC<FormularioLINKProps> = ({ onSubmit, dadosI
         });
 
         toast.success('Ordem de Serviço LINK atualizada com sucesso!');
+        setAlteracoesNaoSalvas(false);
       } else {
         const criadoPor = user ? {
           uid: user.uid,
@@ -183,248 +218,221 @@ export const FormularioLINK: React.FC<FormularioLINKProps> = ({ onSubmit, dadosI
 
   const limparFormulario = () => {
     setFormData(criarLINKVazia());
+    setErrors({});
+    setAlteracoesNaoSalvas(false);
   };
 
   return (
-    <div style={formContainerStyle}>
+    <div style={{ ...formContainerStyle, maxWidth: '960px' }}>
       <div style={formCardStyle}>
-        <h2 style={{
-          textAlign: 'center',
-          marginBottom: '30px',
-          color: 'var(--text-main)',
-          borderBottom: '2px solid #dc3545',
-          paddingBottom: '10px'
-        }}>
-          🔗 Ordem de Serviço — Link
-        </h2>
+        <form
+          onSubmit={handleSubmit}
+          className="fv-form"
+          style={{ '--fv-accent': '#dc3545', '--fv-accent-soft': 'rgba(220, 53, 69, 0.12)' } as React.CSSProperties}
+          noValidate
+        >
+          <FormHeader
+            tipo="LINK"
+            editando={!!formularioId}
+            dataHoraAbertura={formData.dataHoraAbertura}
+            alteracoesNaoSalvas={alteracoesNaoSalvas}
+          />
 
-        <form onSubmit={handleSubmit}>
-          <CampoDataHora value={formData.dataHoraAbertura} />
-
-          {/* Primeira linha: Código OS, Status Inicial e Região */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: !modoGerenciamento ? '1fr 1fr 1fr' : '1fr 1fr',
-            gap: '20px',
-            marginBottom: '20px'
-          }}>
-            <div>
-              <label style={labelStyle}>CÓDIGO DA O.S:</label>
-              <input
-                type="text"
-                value={formData.codigoOS}
-                onChange={(e) => handleChange('codigoOS', e.target.value)}
-                style={inputStyle}
-                placeholder="Ex: OS-LINK-2024-001"
-              />
-            </div>
-            {!modoGerenciamento && (
+          <section className="fv-section">
+            <h3 className="fv-section-title">
+              <FormIcon name="id" />
+              Identificação
+            </h3>
+            <div className={`fv-grid ${!modoGerenciamento ? 'fv-grid-3' : 'fv-grid-2'}`}>
               <div>
-                <label style={labelStyle}>STATUS INICIAL:</label>
-                <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as StatusFormulario)}
-                  style={inputStyle}
-                >
-                  <option value="pendente">⏳ Pendente</option>
-                  <option value="aguardando">⏸️ Aguardando</option>
-                  <option value="agendamento">📅 Agendamento</option>
-                </select>
+                <label className="fv-label" htmlFor="fv-link-codigoOS">
+                  Código da O.S <span className="fv-required">*</span>
+                </label>
+                <input
+                  id="fv-link-codigoOS"
+                  type="text"
+                  className="fv-control"
+                  value={formData.codigoOS}
+                  onChange={(e) => handleChange('codigoOS', e.target.value)}
+                  placeholder="Ex: OS-LINK-2024-001"
+                  aria-invalid={!!errors.codigoOS}
+                  aria-describedby={errors.codigoOS ? 'fv-link-erro-codigoOS' : undefined}
+                />
+                {errors.codigoOS && (
+                  <p className="fv-error" id="fv-link-erro-codigoOS" role="alert">
+                    <FormIcon name="alert" size={13} /> {errors.codigoOS}
+                  </p>
+                )}
               </div>
-            )}
-            <div>
-              <label style={labelStyle}>REGIÃO:</label>
-              <input
-                type="text"
-                value={formData.regiao}
-                onChange={(e) => handleChange('regiao', e.target.value)}
-                style={inputStyle}
-                placeholder="Ex: Centro, Norte, Sul"
-              />
-            </div>
-          </div>
 
-          {/* Seção de Links Dinâmicos */}
-          <div style={{ marginBottom: '20px' }}>
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '15px',
-              padding: '15px',
-              backgroundColor: 'var(--bg-app)',
-              borderRadius: '8px',
-              border: '1px solid var(--border-color)'
-            }}>
-              <h3 style={{ color: 'var(--text-main)', fontSize: '18px', margin: 0 }}>
-                🔗 Links Configurados: <span style={{ color: '#17a2b8', fontWeight: 'bold' }}>({formData.links.length})</span>
+              {!modoGerenciamento && (
+                <div>
+                  <label className="fv-label" htmlFor="fv-link-status">Status inicial</label>
+                  <select
+                    id="fv-link-status"
+                    className="fv-control"
+                    value={status}
+                    onChange={(e) => {
+                      setStatus(e.target.value as StatusFormulario);
+                      setAlteracoesNaoSalvas(true);
+                    }}
+                  >
+                    <option value="pendente">Pendente</option>
+                    <option value="aguardando">Aguardando</option>
+                    <option value="agendamento">Agendamento</option>
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label className="fv-label" htmlFor="fv-link-regiao">Região</label>
+                <input
+                  id="fv-link-regiao"
+                  type="text"
+                  className="fv-control"
+                  value={formData.regiao}
+                  onChange={(e) => handleChange('regiao', e.target.value)}
+                  placeholder="Ex: Centro, Norte, Sul"
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="fv-section">
+            <div className="fv-section-head">
+              <h3 className="fv-section-title">
+                <FormIcon name="link" />
+                Links configurados <span className="fv-count">({formData.links.length})</span>
               </h3>
-              <button
-                type="button"
-                onClick={adicionarLink}
-                onMouseEnter={() => setIsHovered(true)}
-                onMouseLeave={() => setIsHovered(false)}
-                style={{
-                  ...buttonStyle,
-                  backgroundColor: isHovered ? '#138496' : '#17a2b8',
-                  fontSize: '14px',
-                  padding: '10px 18px',
-                  boxShadow: '0 2px 4px rgba(23, 162, 184, 0.3)',
-                  transform: isHovered ? 'scale(1.05)' : 'scale(1)',
-                  transition: 'all 0.2s ease'
-                }}
-              >
-                ➕ Adicionar Link
+              <button type="button" className="fv-btn fv-btn-primary fv-btn-sm" onClick={adicionarLink}>
+                <FormIcon name="plus" size={14} />
+                Adicionar Link
               </button>
             </div>
 
             {formData.links.map((link, index) => (
-              <div key={link.id} style={{
-                border: '2px solid var(--border-color)',
-                borderRadius: '8px',
-                padding: '20px',
-                marginBottom: '15px',
-                backgroundColor: 'var(--bg-app)',
-                position: 'relative'
-              }}>
-                <div style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: '15px'
-                }}>
-                  <h4 style={{
-                    color: 'var(--text-main)',
-                    fontSize: '16px',
-                    margin: 0
-                  }}>
-                    🔗 LINK {index + 1}
+              <div key={link.id} className="fv-item">
+                <div className="fv-item-head">
+                  <h4 className="fv-item-title">
+                    <FormIcon name="link" size={14} />
+                    LINK {index + 1}
                   </h4>
 
                   {formData.links.length > 1 && (
                     <button
                       type="button"
+                      className="fv-btn fv-btn-ghost fv-btn-sm"
                       onClick={() => removerLink(link.id)}
-                      style={{
-                        ...buttonStyle,
-                        backgroundColor: '#dc3545',
-                        fontSize: '12px',
-                        padding: '5px 10px',
-                        minWidth: 'auto'
-                      }}
                     >
-                      ❌ Remover
+                      <FormIcon name="trash" size={14} />
+                      Remover
                     </button>
                   )}
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '15px' }}>
+                <div className="fv-grid fv-grid-2 fv-grid-tight" style={{ marginBottom: '12px' }}>
                   <div>
-                    <label style={labelStyle}>LINK:</label>
+                    <label className="fv-label" htmlFor={`fv-link-${link.id}-link`}>Link</label>
                     <input
+                      id={`fv-link-${link.id}-link`}
                       type="text"
+                      className="fv-control"
                       value={link.link}
                       onChange={(e) => handleLinkChange(link.id, 'link', e.target.value)}
-                      style={inputStyle}
                       placeholder={`Ex: LINK-${String.fromCharCode(65 + index)}-001`}
                     />
                   </div>
 
                   <div>
-                    <label style={labelStyle}>PORTA:</label>
+                    <label className="fv-label" htmlFor={`fv-link-${link.id}-porta`}>Porta</label>
                     <input
+                      id={`fv-link-${link.id}-porta`}
                       type="text"
+                      className="fv-control"
                       value={link.porta}
                       onChange={(e) => handleLinkChange(link.id, 'porta', e.target.value)}
-                      style={inputStyle}
                       placeholder={`Ex: Porta ${index + 1}`}
                     />
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+                <div className="fv-grid fv-grid-2 fv-grid-tight">
                   <div>
-                    <label style={labelStyle}>NÍVEL ANTES:</label>
+                    <label className="fv-label" htmlFor={`fv-link-${link.id}-nivel-antes`}>Nível antes</label>
                     <input
+                      id={`fv-link-${link.id}-nivel-antes`}
                       type="text"
+                      className="fv-control"
                       value={link.nivelAntes}
                       onChange={(e) => handleLinkChange(link.id, 'nivelAntes', e.target.value)}
-                      style={inputStyle}
                       placeholder="Ex: -15 dBm"
                     />
                   </div>
 
                   <div>
-                    <label style={labelStyle}>NÍVEL POS:</label>
+                    <label className="fv-label" htmlFor={`fv-link-${link.id}-nivel-pos`}>Nível POS</label>
                     <input
+                      id={`fv-link-${link.id}-nivel-pos`}
                       type="text"
+                      className="fv-control"
                       value={link.nivelPos}
                       onChange={(e) => handleLinkChange(link.id, 'nivelPos', e.target.value)}
-                      style={inputStyle}
                       placeholder="Ex: -10 dBm"
                     />
                   </div>
                 </div>
               </div>
             ))}
-          </div>
+          </section>
 
-          {/* Problema */}
-          <div style={{ marginBottom: '20px' }}>
-            <label style={labelStyle}>PROBLEMA:</label>
-            <textarea
-              value={formData.problema}
-              onChange={(e) => handleChange('problema', e.target.value)}
-              style={{
-                ...inputStyle,
-                minHeight: '80px',
-                resize: 'vertical'
-              }}
-              placeholder="Descreva o problema encontrado nos links..."
-            />
-          </div>
+          <section className="fv-section">
+            <h3 className="fv-section-title">
+              <FormIcon name="wrench" />
+              Detalhes da O.S
+            </h3>
 
-          {/* Resolução */}
-          <div style={{ marginBottom: '20px' }}>
-            <label style={labelStyle}>RESOLUÇÃO:</label>
-            <textarea
-              value={formData.resolucao}
-              onChange={(e) => handleChange('resolucao', e.target.value)}
-              style={{
-                ...inputStyle,
-                minHeight: '80px',
-                resize: 'vertical'
-              }}
-              placeholder="Descreva as ações tomadas para resolver o problema..."
-            />
-          </div>
+            <div style={{ marginBottom: '16px' }}>
+              <label className="fv-label" htmlFor="fv-link-problema">Problema</label>
+              <textarea
+                id="fv-link-problema"
+                className="fv-control"
+                value={formData.problema}
+                onChange={(e) => handleChange('problema', e.target.value)}
+                style={{ minHeight: '88px' }}
+                placeholder="Descreva o problema encontrado nos links..."
+              />
+            </div>
 
-          {/* Material Utilizado */}
-          <div style={{ marginBottom: '30px' }}>
-            <label style={labelStyle}>MATERIAL UTILIZADO:</label>
-            <textarea
-              value={formData.materialUtilizado}
-              onChange={(e) => handleChange('materialUtilizado', e.target.value)}
-              style={{
-                ...inputStyle,
-                minHeight: '60px',
-                resize: 'vertical'
-              }}
-              placeholder="Liste os materiais utilizados no reparo..."
-            />
-          </div>
+            <div style={{ marginBottom: '16px' }}>
+              <label className="fv-label" htmlFor="fv-link-resolucao">Resolução</label>
+              <textarea
+                id="fv-link-resolucao"
+                className="fv-control"
+                value={formData.resolucao}
+                onChange={(e) => handleChange('resolucao', e.target.value)}
+                style={{ minHeight: '88px' }}
+                placeholder="Descreva as ações tomadas para resolver o problema..."
+              />
+            </div>
 
-          {/* Botões */}
-          <div style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            gap: '15px',
-            marginTop: '30px'
-          }}>
-            {/* Botão esquerdo - condicional baseado no modo */}
+            <div>
+              <label className="fv-label" htmlFor="fv-link-material">Material utilizado</label>
+              <textarea
+                id="fv-link-material"
+                className="fv-control"
+                value={formData.materialUtilizado}
+                onChange={(e) => handleChange('materialUtilizado', e.target.value)}
+                style={{ minHeight: '72px' }}
+                placeholder="Liste os materiais utilizados no reparo..."
+              />
+            </div>
+          </section>
+
+          <div className="fv-actions">
             {modoGerenciamento ? (
               <button
                 type="button"
+                className="fv-btn fv-btn-success"
                 onClick={async () => {
                   if (!formularioId) return;
 
@@ -438,6 +446,7 @@ export const FormularioLINK: React.FC<FormularioLINKProps> = ({ onSubmit, dadosI
                       dadosAlterados: formData
                     });
 
+                    setAlteracoesNaoSalvas(false);
                     onFinalizar && onFinalizar(formularioId);
                   } catch (error) {
                     logger.error('Erro ao salvar antes de finalizar:', error);
@@ -445,53 +454,29 @@ export const FormularioLINK: React.FC<FormularioLINKProps> = ({ onSubmit, dadosI
                   }
                 }}
                 disabled={!formularioId}
-                style={{
-                  ...buttonStyle,
-                  backgroundColor: '#ffc107',
-                  color: '#212529',
-                  flex: '1'
-                }}
               >
-                ✅ Finalizar Ordem
+                <FormIcon name="check" />
+                Finalizar Ordem
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={limparFormulario}
-                style={{
-                  ...buttonStyle,
-                  backgroundColor: '#6c757d',
-                  flex: '1'
-                }}
-              >
-                🗑️ Limpar Formulário
+              <button type="button" className="fv-btn fv-btn-ghost" onClick={limparFormulario}>
+                <FormIcon name="trash" />
+                Limpar Formulário
               </button>
             )}
 
-            {/* Grupo de ação (Gerar TXT + Salvar) */}
-            <div style={{ display: 'flex', gap: '10px', flex: '2' }}>
-              <button
-                type="button"
-                onClick={handleGerarTxt}
-                aria-label="Gerar arquivo TXT"
-                style={{
-                  ...buttonStyle,
-                  backgroundColor: '#17a2b8',
-                  flex: '0 0 auto'
-                }}
-              >
-                📄 Gerar TXT
+            <div className="fv-actions-right">
+              <button type="button" className="fv-btn fv-btn-secondary" onClick={handleGerarTxt}>
+                <FormIcon name="file" />
+                Gerar TXT
               </button>
 
               <button
                 type="submit"
-                style={{
-                  ...buttonStyle,
-                  backgroundColor: '#dc3545',
-                  flex: 1
-                }}
+                className={`fv-btn ${modoGerenciamento ? 'fv-btn-secondary' : 'fv-btn-primary'}`}
               >
-                💾 {modoGerenciamento ? 'Salvar Alterações' : 'Salvar'}
+                <FormIcon name="save" />
+                {modoGerenciamento ? 'Salvar Alterações' : 'Salvar'}
               </button>
             </div>
           </div>

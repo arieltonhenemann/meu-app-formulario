@@ -17,11 +17,13 @@ import { firebaseFormularioStorage } from '../../shared/services/firebaseFormula
 import { useAuth } from '../../shared/contexts/AuthContext';
 import { TxtModal } from '../../shared/components/TxtModal';
 import { SelecaoTipoTextoModal, OpcaoTipoTexto } from '../../shared/components/SelecaoTipoTextoModal';
-import { CampoDataHora } from '../../shared/components/CampoDataHora';
-import { labelStyle, inputStyle, buttonStyle, formContainerStyle, formCardStyle, textareaStyle } from '../../shared/styles/forms';
+import { formContainerStyle, formCardStyle } from '../../shared/styles/forms';
 import { toast } from '../../shared/components/Toast';
 import { registrarAcaoAuditoria } from '../../shared/utils/auditoriaHelper';
 import { StatusFormulario } from '../../shared/types/formularioSalvo';
+import { FormIcon } from '../../shared/components/FormIcon';
+import { FormHeader } from '../../shared/components/FormHeader';
+import '../../shared/styles/formVisual.css';
 
 type FinalidadeTxtPON = 'abertura' | 'envio' | 'fechamento' | 'material';
 
@@ -64,18 +66,26 @@ export const FormularioPON: React.FC<FormularioPONProps> = ({ onSubmit, dadosIni
   const { user } = useAuth();
   const [status, setStatus] = useState<StatusFormulario>('pendente');
   const [formData, setFormData] = useState<OrdemServicoPON>(() => normalizarPON(dadosIniciais));
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [alteracoesNaoSalvas, setAlteracoesNaoSalvas] = useState(false);
 
   const [seletorTxtAberto, setSeletorTxtAberto] = useState(false);
   const [txtModalAberto, setTxtModalAberto] = useState(false);
   const [txtConteudo, setTxtConteudo] = useState('');
   const [txtTitulo, setTxtTitulo] = useState('Visualização de Arquivo TXT - PON');
-  const [isHovered, setIsHovered] = useState(false);
 
   useEffect(() => {
     if (dadosIniciais) {
       setFormData(normalizarPON(dadosIniciais));
+      setAlteracoesNaoSalvas(false);
     }
   }, [dadosIniciais]);
+
+  const limparErro = (field: string) => {
+    if (errors[field]) {
+      setErrors(prev => ({ ...prev, [field]: '' }));
+    }
+  };
 
   const handleChange = (
     field: keyof Omit<OrdemServicoPON, 'pontos' | 'pon' | 'placa' | 'porta'>,
@@ -85,6 +95,8 @@ export const FormularioPON: React.FC<FormularioPONProps> = ({ onSubmit, dadosIni
       ...prev,
       [field]: value
     }));
+    setAlteracoesNaoSalvas(true);
+    limparErro(field);
   };
 
   const handlePontoChange = (pontoId: string, field: keyof Omit<PontoPON, 'id'>, value: string) => {
@@ -96,6 +108,7 @@ export const FormularioPON: React.FC<FormularioPONProps> = ({ onSubmit, dadosIni
           : ponto
       )
     }));
+    setAlteracoesNaoSalvas(true);
   };
 
   const adicionarPonto = () => {
@@ -103,6 +116,7 @@ export const FormularioPON: React.FC<FormularioPONProps> = ({ onSubmit, dadosIni
       ...prev,
       pontos: [...prev.pontos, criarPontoPONVazio()]
     }));
+    setAlteracoesNaoSalvas(true);
   };
 
   const removerPonto = (pontoId: string) => {
@@ -110,10 +124,30 @@ export const FormularioPON: React.FC<FormularioPONProps> = ({ onSubmit, dadosIni
       ...prev,
       pontos: prev.pontos.filter(ponto => ponto.id !== pontoId)
     }));
+    setAlteracoesNaoSalvas(true);
+  };
+
+  const validarFormulario = (): boolean => {
+    const novosErros: Record<string, string> = {};
+
+    if (!formData.codigoOS.trim()) {
+      novosErros.codigoOS = 'Informe o código da O.S.';
+    }
+
+    setErrors(novosErros);
+
+    if (Object.keys(novosErros).length > 0) {
+      document.getElementById('fv-pon-codigoOS')?.focus();
+      return false;
+    }
+
+    return true;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!validarFormulario()) return;
 
     try {
       logger.log('Dados da O.S PON:', formData);
@@ -129,6 +163,7 @@ export const FormularioPON: React.FC<FormularioPONProps> = ({ onSubmit, dadosIni
         });
 
         toast.success('Ordem de Serviço PON atualizada com sucesso!');
+        setAlteracoesNaoSalvas(false);
       } else {
         const criadoPor = user ? {
           uid: user.uid,
@@ -187,275 +222,271 @@ export const FormularioPON: React.FC<FormularioPONProps> = ({ onSubmit, dadosIni
 
   const limparFormulario = () => {
     setFormData(criarPONVazia());
+    setErrors({});
+    setAlteracoesNaoSalvas(false);
   };
 
   return (
-    <div style={formContainerStyle}>
+    <div style={{ ...formContainerStyle, maxWidth: '960px' }}>
       <div style={formCardStyle}>
-        <h2 style={{
-          textAlign: 'center',
-          marginBottom: '30px',
-          color: 'var(--text-main)',
-          borderBottom: '2px solid #28a745',
-          paddingBottom: '10px'
-        }}>
-          📡 Ordem de Serviço — Pon
-        </h2>
+        <form
+          onSubmit={handleSubmit}
+          className="fv-form"
+          style={{ '--fv-accent': '#28a745', '--fv-accent-soft': 'rgba(40, 167, 69, 0.12)' } as React.CSSProperties}
+          noValidate
+        >
+          <FormHeader
+            tipo="PON"
+            editando={!!formularioId}
+            dataHoraAbertura={formData.dataHoraAbertura}
+            alteracoesNaoSalvas={alteracoesNaoSalvas}
+          />
 
-        <form onSubmit={handleSubmit}>
-          <CampoDataHora value={formData.dataHoraAbertura} />
-
-          <div style={{
-            display: !modoGerenciamento ? 'grid' : 'block',
-            gridTemplateColumns: !modoGerenciamento ? '1fr 1fr' : 'none',
-            gap: !modoGerenciamento ? '20px' : 'none',
-            marginBottom: '20px'
-          }}>
-            <div>
-              <label style={labelStyle}>CÓDIGO DA O.S:</label>
-              <input
-                type="text"
-                value={formData.codigoOS}
-                onChange={(e) => handleChange('codigoOS', e.target.value)}
-                style={inputStyle}
-                placeholder="Ex: 123456"
-              />
-            </div>
-            {!modoGerenciamento && (
+          <section className="fv-section">
+            <h3 className="fv-section-title">
+              <FormIcon name="id" />
+              Identificação
+            </h3>
+            <div className="fv-grid fv-grid-2">
               <div>
-                <label style={labelStyle}>STATUS INICIAL:</label>
-                <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as StatusFormulario)}
-                  style={inputStyle}
-                >
-                  <option value="pendente">⏳ Pendente</option>
-                  <option value="aguardando">⏸️ Aguardando</option>
-                  <option value="agendamento">📅 Agendamento</option>
-                </select>
+                <label className="fv-label" htmlFor="fv-pon-codigoOS">
+                  Código da O.S <span className="fv-required">*</span>
+                </label>
+                <input
+                  id="fv-pon-codigoOS"
+                  type="text"
+                  className="fv-control"
+                  value={formData.codigoOS}
+                  onChange={(e) => handleChange('codigoOS', e.target.value)}
+                  placeholder="Ex: 123456"
+                  aria-invalid={!!errors.codigoOS}
+                  aria-describedby={errors.codigoOS ? 'fv-pon-erro-codigoOS' : undefined}
+                />
+                {errors.codigoOS && (
+                  <p className="fv-error" id="fv-pon-erro-codigoOS" role="alert">
+                    <FormIcon name="alert" size={13} /> {errors.codigoOS}
+                  </p>
+                )}
               </div>
-            )}
-          </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '20px', marginBottom: '20px' }}>
-            <div>
-              <label style={labelStyle}>REGIÃO:</label>
-              <input
-                type="text"
-                value={formData.regiao}
-                onChange={(e) => handleChange('regiao', e.target.value)}
-                style={inputStyle}
-                placeholder="Ex: Atuba, Palmares, etc."
-              />
+              {!modoGerenciamento && (
+                <div>
+                  <label className="fv-label" htmlFor="fv-pon-status">Status inicial</label>
+                  <select
+                    id="fv-pon-status"
+                    className="fv-control"
+                    value={status}
+                    onChange={(e) => {
+                      setStatus(e.target.value as StatusFormulario);
+                      setAlteracoesNaoSalvas(true);
+                    }}
+                  >
+                    <option value="pendente">Pendente</option>
+                    <option value="aguardando">Aguardando</option>
+                    <option value="agendamento">Agendamento</option>
+                  </select>
+                </div>
+              )}
             </div>
-          </div>
+          </section>
 
-          {/* Seção de Pontos PON Dinâmicos */}
-          <div style={{ marginBottom: '20px' }}>
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '15px',
-              padding: '15px',
-              backgroundColor: 'var(--bg-app)',
-              borderRadius: '8px',
-              border: '1px solid var(--border-color)'
-            }}>
-              <h3 style={{ color: 'var(--text-main)', fontSize: '18px', margin: 0 }}>
-                📡 Pontos PON: <span style={{ color: '#28a745', fontWeight: 'bold' }}>({formData.pontos.length})</span>
+          <section className="fv-section">
+            <h3 className="fv-section-title">
+              <FormIcon name="pin" />
+              Local e Região
+            </h3>
+            <div className="fv-grid fv-grid-regiao">
+              <div>
+                <label className="fv-label" htmlFor="fv-pon-regiao">Região</label>
+                <input
+                  id="fv-pon-regiao"
+                  type="text"
+                  className="fv-control"
+                  value={formData.regiao}
+                  onChange={(e) => handleChange('regiao', e.target.value)}
+                  placeholder="Ex: Atuba, Palmares, etc."
+                />
+              </div>
+
+              <div>
+                <label className="fv-label" htmlFor="fv-pon-endereco">Endereço</label>
+                <input
+                  id="fv-pon-endereco"
+                  type="text"
+                  className="fv-control"
+                  value={formData.endereco}
+                  onChange={(e) => handleChange('endereco', e.target.value)}
+                  placeholder="Endereço completo do local da O.S"
+                />
+              </div>
+
+              <div className="fv-span-2">
+                <label className="fv-label" htmlFor="fv-pon-localizacao">Localização</label>
+                <input
+                  id="fv-pon-localizacao"
+                  type="text"
+                  className="fv-control"
+                  value={formData.localizacao}
+                  onChange={(e) => handleChange('localizacao', e.target.value)}
+                  placeholder="Pontos de referência, coordenadas, etc."
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="fv-section">
+            <div className="fv-section-head">
+              <h3 className="fv-section-title">
+                <FormIcon name="network" />
+                Pontos PON <span className="fv-count">({formData.pontos.length})</span>
               </h3>
-              <button
-                type="button"
-                onClick={adicionarPonto}
-                onMouseEnter={() => setIsHovered(true)}
-                onMouseLeave={() => setIsHovered(false)}
-                style={{
-                  ...buttonStyle,
-                  backgroundColor: isHovered ? '#218838' : '#28a745',
-                  fontSize: '14px',
-                  padding: '10px 18px',
-                  boxShadow: '0 2px 4px rgba(40, 167, 69, 0.3)',
-                  transform: isHovered ? 'scale(1.05)' : 'scale(1)',
-                  transition: 'all 0.2s ease'
-                }}
-              >
-                ➕ Adicionar PON
+              <button type="button" className="fv-btn fv-btn-primary fv-btn-sm" onClick={adicionarPonto}>
+                <FormIcon name="plus" size={14} />
+                Adicionar PON
               </button>
             </div>
 
             {formData.pontos.map((ponto, index) => (
-              <div key={ponto.id} style={{
-                border: '2px solid var(--border-color)',
-                borderRadius: '8px',
-                padding: '20px',
-                marginBottom: '15px',
-                backgroundColor: 'var(--bg-app)',
-                position: 'relative'
-              }}>
-                <div style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: '15px'
-                }}>
-                  <h4 style={{
-                    color: 'var(--text-main)',
-                    fontSize: '16px',
-                    margin: 0
-                  }}>
-                    📡 PON {index + 1}
+              <div key={ponto.id} className="fv-item">
+                <div className="fv-item-head">
+                  <h4 className="fv-item-title">
+                    <FormIcon name="network" size={14} />
+                    PON {index + 1}
                   </h4>
 
                   {formData.pontos.length > 1 && (
                     <button
                       type="button"
+                      className="fv-btn fv-btn-ghost fv-btn-sm"
                       onClick={() => removerPonto(ponto.id)}
-                      style={{
-                        ...buttonStyle,
-                        backgroundColor: '#dc3545',
-                        fontSize: '12px',
-                        padding: '5px 10px',
-                        minWidth: 'auto'
-                      }}
                     >
-                      ❌ Remover
+                      <FormIcon name="trash" size={14} />
+                      Remover
                     </button>
                   )}
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '15px' }}>
+                <div className="fv-grid fv-grid-3 fv-grid-tight">
                   <div>
-                    <label style={labelStyle}>PON:</label>
+                    <label className="fv-label" htmlFor={`fv-pon-${ponto.id}-pon`}>PON</label>
                     <input
+                      id={`fv-pon-${ponto.id}-pon`}
                       type="text"
+                      className="fv-control"
                       value={ponto.pon}
                       onChange={(e) => handlePontoChange(ponto.id, 'pon', e.target.value)}
-                      style={inputStyle}
                       placeholder="Ex: AT 505"
                     />
                   </div>
 
                   <div>
-                    <label style={labelStyle}>PLACA:</label>
+                    <label className="fv-label" htmlFor={`fv-pon-${ponto.id}-placa`}>Placa</label>
                     <input
+                      id={`fv-pon-${ponto.id}-placa`}
                       type="text"
+                      className="fv-control"
                       value={ponto.placa}
                       onChange={(e) => handlePontoChange(ponto.id, 'placa', e.target.value)}
-                      style={inputStyle}
                       placeholder="Ex: Placa 1"
                     />
                   </div>
 
                   <div>
-                    <label style={labelStyle}>PORTA:</label>
+                    <label className="fv-label" htmlFor={`fv-pon-${ponto.id}-porta`}>Porta</label>
                     <input
+                      id={`fv-pon-${ponto.id}-porta`}
                       type="text"
+                      className="fv-control"
                       value={ponto.porta}
                       onChange={(e) => handlePontoChange(ponto.id, 'porta', e.target.value)}
-                      style={inputStyle}
                       placeholder="Ex: Porta 1"
                     />
                   </div>
                 </div>
               </div>
             ))}
-          </div>
+          </section>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
-            <div>
-              <label style={labelStyle}>CLIENTES AFETADOS:</label>
-              <input
-                type="text"
-                value={formData.clientesAfetados}
-                onChange={(e) => handleChange('clientesAfetados', e.target.value)}
-                style={inputStyle}
-                placeholder="Ex: 15 clientes"
+          <section className="fv-section">
+            <h3 className="fv-section-title">
+              <FormIcon name="signal" />
+              Indicadores
+            </h3>
+            <div className="fv-grid fv-grid-2">
+              <div>
+                <label className="fv-label" htmlFor="fv-pon-clientes">Clientes afetados</label>
+                <input
+                  id="fv-pon-clientes"
+                  type="text"
+                  className="fv-control"
+                  value={formData.clientesAfetados}
+                  onChange={(e) => handleChange('clientesAfetados', e.target.value)}
+                  placeholder="Ex: 15 clientes"
+                />
+              </div>
+
+              <div>
+                <label className="fv-label" htmlFor="fv-pon-media-nivel">Média de nível POS</label>
+                <input
+                  id="fv-pon-media-nivel"
+                  type="text"
+                  className="fv-control"
+                  value={formData.mediaNivelPos}
+                  onChange={(e) => handleChange('mediaNivelPos', e.target.value)}
+                  placeholder="Ex: -12 dBm"
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="fv-section">
+            <h3 className="fv-section-title">
+              <FormIcon name="wrench" />
+              Detalhes da O.S
+            </h3>
+
+            <div style={{ marginBottom: '16px' }}>
+              <label className="fv-label" htmlFor="fv-pon-problema">Problema</label>
+              <textarea
+                id="fv-pon-problema"
+                className="fv-control"
+                value={formData.problema}
+                onChange={(e) => handleChange('problema', e.target.value)}
+                style={{ minHeight: '88px' }}
+                placeholder="Descreva o problema encontrado na PON..."
+              />
+            </div>
+
+            <div style={{ marginBottom: '16px' }}>
+              <label className="fv-label" htmlFor="fv-pon-resolucao">Resolução</label>
+              <textarea
+                id="fv-pon-resolucao"
+                className="fv-control"
+                value={formData.resolucao}
+                onChange={(e) => handleChange('resolucao', e.target.value)}
+                style={{ minHeight: '88px' }}
+                placeholder="Descreva as ações tomadas para resolver o problema..."
               />
             </div>
 
             <div>
-              <label style={labelStyle}>MÉDIA DE NÍVEL POS:</label>
-              <input
-                type="text"
-                value={formData.mediaNivelPos}
-                onChange={(e) => handleChange('mediaNivelPos', e.target.value)}
-                style={inputStyle}
-                placeholder="Ex: -12 dBm"
+              <label className="fv-label" htmlFor="fv-pon-material">Material utilizado</label>
+              <textarea
+                id="fv-pon-material"
+                className="fv-control"
+                value={formData.materialUtilizado}
+                onChange={(e) => handleChange('materialUtilizado', e.target.value)}
+                style={{ minHeight: '72px' }}
+                placeholder="Liste os materiais utilizados no reparo..."
               />
             </div>
-          </div>
+          </section>
 
-          <div style={{ marginBottom: '20px' }}>
-            <label style={labelStyle}>PROBLEMA:</label>
-            <textarea
-              value={formData.problema}
-              onChange={(e) => handleChange('problema', e.target.value)}
-              style={{
-                ...textareaStyle,
-                minHeight: '80px'
-              }}
-              placeholder="Descreva o problema encontrado na PON..."
-            />
-          </div>
-
-          <div style={{ marginBottom: '20px' }}>
-            <label style={labelStyle}>RESOLUÇÃO:</label>
-            <textarea
-              value={formData.resolucao}
-              onChange={(e) => handleChange('resolucao', e.target.value)}
-              style={{
-                ...textareaStyle,
-                minHeight: '80px'
-              }}
-              placeholder="Descreva as ações tomadas para resolver o problema..."
-            />
-          </div>
-
-          <div style={{ marginBottom: '20px' }}>
-            <label style={labelStyle}>MATERIAL UTILIZADO:</label>
-            <textarea
-              value={formData.materialUtilizado}
-              onChange={(e) => handleChange('materialUtilizado', e.target.value)}
-              style={{
-                ...textareaStyle,
-                minHeight: '60px'
-              }}
-              placeholder="Liste os materiais utilizados no reparo..."
-            />
-          </div>
-
-          <div style={{ marginBottom: '20px' }}>
-            <label style={labelStyle}>ENDEREÇO:</label>
-            <input
-              type="text"
-              value={formData.endereco}
-              onChange={(e) => handleChange('endereco', e.target.value)}
-              style={inputStyle}
-              placeholder="Endereço completo do local da O.S"
-            />
-          </div>
-
-          <div style={{ marginBottom: '30px' }}>
-            <label style={labelStyle}>LOCALIZAÇÃO:</label>
-            <input
-              type="text"
-              value={formData.localizacao}
-              onChange={(e) => handleChange('localizacao', e.target.value)}
-              style={inputStyle}
-              placeholder="Pontos de referência, coordenadas, etc."
-            />
-          </div>
-
-          <div style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            gap: '15px',
-            marginTop: '30px'
-          }}>
+          <div className="fv-actions">
             {modoGerenciamento ? (
               <button
                 type="button"
+                className="fv-btn fv-btn-success"
                 onClick={async () => {
                   if (!formularioId) return;
 
@@ -469,6 +500,7 @@ export const FormularioPON: React.FC<FormularioPONProps> = ({ onSubmit, dadosIni
                       dadosAlterados: formData
                     });
 
+                    setAlteracoesNaoSalvas(false);
                     onFinalizar && onFinalizar(formularioId);
                   } catch (error) {
                     logger.error('Erro ao salvar antes de finalizar:', error);
@@ -476,52 +508,29 @@ export const FormularioPON: React.FC<FormularioPONProps> = ({ onSubmit, dadosIni
                   }
                 }}
                 disabled={!formularioId}
-                style={{
-                  ...buttonStyle,
-                  backgroundColor: '#ffc107',
-                  color: '#212529',
-                  flex: '1'
-                }}
               >
-                ✅ Finalizar Ordem
+                <FormIcon name="check" />
+                Finalizar Ordem
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={limparFormulario}
-                style={{
-                  ...buttonStyle,
-                  backgroundColor: '#6c757d',
-                  flex: '1'
-                }}
-              >
-                🗑️ Limpar Formulário
+              <button type="button" className="fv-btn fv-btn-ghost" onClick={limparFormulario}>
+                <FormIcon name="trash" />
+                Limpar Formulário
               </button>
             )}
 
-            <div style={{ display: 'flex', gap: '10px', flex: '2' }}>
-              <button
-                type="button"
-                onClick={handleGerarTxt}
-                aria-label="Gerar arquivo TXT"
-                style={{
-                  ...buttonStyle,
-                  backgroundColor: '#17a2b8',
-                  flex: '0 0 auto'
-                }}
-              >
-                📄 Gerar TXT
+            <div className="fv-actions-right">
+              <button type="button" className="fv-btn fv-btn-secondary" onClick={handleGerarTxt}>
+                <FormIcon name="file" />
+                Gerar TXT
               </button>
 
               <button
                 type="submit"
-                style={{
-                  ...buttonStyle,
-                  backgroundColor: '#28a745',
-                  flex: 1
-                }}
+                className={`fv-btn ${modoGerenciamento ? 'fv-btn-secondary' : 'fv-btn-primary'}`}
               >
-                💾 {modoGerenciamento ? 'Salvar Alterações' : 'Salvar'}
+                <FormIcon name="save" />
+                {modoGerenciamento ? 'Salvar Alterações' : 'Salvar'}
               </button>
             </div>
           </div>

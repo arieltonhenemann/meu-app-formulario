@@ -1,8 +1,9 @@
 import React from 'react';
 
-export type CtoIconName =
+export type FormIconName =
   | 'id'
   | 'pin'
+  | 'map'
   | 'network'
   | 'signal'
   | 'wrench'
@@ -10,9 +11,14 @@ export type CtoIconName =
   | 'file'
   | 'trash'
   | 'check'
-  | 'alert';
+  | 'alert'
+  | 'link'
+  | 'list'
+  | 'plus'
+  | 'user'
+  | 'users';
 
-const paths: Record<CtoIconName, React.ReactNode> = {
+const paths: Record<FormIconName, React.ReactNode> = {
   id: (
     <>
       <rect x="3" y="4" width="18" height="16" rx="2" />
@@ -23,6 +29,12 @@ const paths: Record<CtoIconName, React.ReactNode> = {
     <>
       <path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10Z" />
       <circle cx="12" cy="11" r="2.5" />
+    </>
+  ),
+  map: (
+    <>
+      <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z" />
+      <path d="M9 3v15M15 6v15" />
     </>
   ),
   network: (
@@ -56,14 +68,35 @@ const paths: Record<CtoIconName, React.ReactNode> = {
       <path d="M12 8v5M12 16.5v.5" />
     </>
   ),
+  link: (
+    <>
+      <path d="M10 13a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L11 4.93" />
+      <path d="M14 11a5 5 0 0 0-7.07 0L4.81 13.12a5 5 0 0 0 7.07 7.07L13 19.07" />
+    </>
+  ),
+  list: <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  user: (
+    <>
+      <path d="M20 21a8 8 0 0 0-16 0" />
+      <circle cx="12" cy="8" r="4" />
+    </>
+  ),
+  users: (
+    <>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    </>
+  ),
 };
 
-interface CtoIconProps {
-  name: CtoIconName;
+interface FormIconProps {
+  name: FormIconName;
   size?: number;
 }
 
-export const CtoIcon: React.FC<CtoIconProps> = ({ name, size = 16 }) => (
+export const FormIcon: React.FC<FormIconProps> = ({ name, size = 16 }) => (
   <svg
     width={size}
     height={size}
